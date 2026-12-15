@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://beltranalvarezz.github.io/neumaticos-yemi/sitemap.xml
