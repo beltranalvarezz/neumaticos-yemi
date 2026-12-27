@@ -3,9 +3,10 @@
 Web de una página para **Neumáticos Yemi**, taller y tienda de neumáticos en Carrer de Mozart, 102, 08224 Terrassa.
 Hecha como propuesta: el taller no tiene web propia (su botón de «sitio web» en Google lleva a un directorio, talleresmecanicos.net).
 
-- En línea: https://beltranalvarezz.github.io/neumaticos-yemi/ (abre la web nueva, `v2/`)
-- Versión anterior, guardada y oculta para Google: https://beltranalvarezz.github.io/neumaticos-yemi/v1.html
-- Las tablas de abajo sobre `index.html`, `assets/` y `legal/` son de la versión anterior, que ahora es `v1.html`. La nueva está explicada al final.
+- En línea: https://beltranalvarezz.github.io/neumaticos-yemi/ (abre la web de los coches, `v3/`)
+- Versión de la rueda 3D, guardada: https://beltranalvarezz.github.io/neumaticos-yemi/v2/
+- Primera versión, guardada y oculta para Google: https://beltranalvarezz.github.io/neumaticos-yemi/v1.html
+- Las tablas de abajo sobre `index.html`, `assets/` y `legal/` son de la primera versión, que ahora es `v1.html`. La actual (`v3/`) y la de la rueda (`v2/`) están explicadas al final.
 - Estilo: el mismo de la web de Viñas (caja oscura con título enorme, fotos inclinadas, tarjetas blancas, números grandes). Sin 3D.
 - Sin dependencias: HTML, CSS y JS a mano. Se abre tal cual en GitHub Pages.
 
@@ -46,7 +47,7 @@ Hecha como propuesta: el taller no tiene web propia (su botón de «sitio web» 
 
 Aviso legal, privacidad, cookies y términos · banner de cookies con Rechazar igual de visible que Aceptar · mapa y analítica solo con permiso · título y descripción · Open Graph con imagen · JSON-LD (TireShop) · sitemap y robots · 404 con el mismo diseño · favicon · formulario con campo trampa y tiempo mínimo · validación y mensajes claros · un solo botón principal («Pide presupuesto») · botón flotante y barra de móvil · estado abierto/cerrado en hora de Madrid · accesible (saltar al contenido, foco visible, textos alternativos) · movimiento reducido respetado · probado en ordenador (1440 px) y móvil (375 px) sin desbordes.
 
-## Web nueva: `v2/` (27 de diciembre de 2026)
+## Versión de la rueda: `v2/` (27 de diciembre de 2026, guardada)
 
 Versión pensada para sorprender: una rueda en 3D, dibujada con código, acompaña toda la página. No usa fotos. En local: `http://localhost:5182/v2/`.
 
@@ -62,5 +63,20 @@ Versión pensada para sorprender: una rueda en 3D, dibujada con código, acompa�
 - Desgaste: mínimo legal de 1,6 mm (Reglamento General de Vehículos) y recomendación del RACE de no bajar de 3 mm (race.es).
 - Tipografías Unbounded y Figtree (licencia OFL). three.js 0.160 (licencia MIT).
 - Los datos pendientes de confirmar con el taller son los mismos de arriba.
-- `index.html` de la raíz solo redirige a `v2/`. La página de error es `404.html`, en la raíz, con el diseño nuevo.
 - Con dominio propio: cambiar `canonical`, `og:url`, `sitemap.xml`, `robots.txt` y las rutas de `404.html`.
+
+## Web actual: `v3/` (27 de diciembre de 2026)
+
+El cliente elige coche (turismo, SUV o furgoneta) delante de la fachada del taller, le pone ruedas de su medida, ve el desgaste y las averías, y pide precio por WhatsApp. En local: `http://localhost:5182/v3/`.
+
+| Qué | Dónde |
+|---|---|
+| WhatsApp, teléfono, horario, Google Analytics | `v3/assets/js/web.js`, bloque `CONFIG` |
+| Textos | `v3/index.html` y, para averías y desgaste, `v3/assets/js/web.js` |
+| Colores | `v3/assets/css/yemi.css`, bloque `:root` |
+| La escena 3D | `v3/fuente/taller.js` (fachada, cámara, averías), `coche.js` (coches) y `rueda.js` (ruedas). Después de editarlos: `sh v3/fuente/genera.sh <carpeta con node_modules de three y esbuild>` |
+| Los tres coches | `v3/assets/coches/*.glb`. Se preparan con Blender (`v3/fuente/coches/prepara.py`) y se comprimen con `comprime.mjs` |
+
+- **Créditos obligatorios:** los coches son modelos de Sketchfab con licencia CC BY 4.0, modificados. Los autores (Comrade1280, 1d_inc y memoov) están citados en `v3/legal/aviso-legal.html`. No quitar esa línea.
+- Sin 3D disponible se ve una imagen fija y todo lo demás funciona.
+- `index.html` de la raíz solo redirige a `v3/`. La página de error es `404.html`, en la raíz.
