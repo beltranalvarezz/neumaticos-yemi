@@ -7,7 +7,7 @@ html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font:500 1.0625rem/1.5 Figtree,system-ui,sans-serif;color:var(--marino);background:#fff;overflow-x:clip;-webkit-font-smoothing:antialiased}
 img,svg{display:block}a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:2px}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer}
+button{cursor:pointer}button,.btn,summary{touch-action:manipulation}
 h1,h2,h3{color:var(--azul);font-family:var(--tit);font-weight:800;line-height:1.02;letter-spacing:-.045em;text-wrap:balance}
 h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
 .grande{font-size:clamp(1.1rem,1.5vw,1.4rem);line-height:1.38;font-weight:600;text-wrap:pretty}
@@ -69,7 +69,7 @@ h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
 .numeros{display:flex;align-items:center;gap:.3rem;font-family:var(--tit);font-weight:900;letter-spacing:-.06em;color:var(--azul)}
 .num{display:grid;justify-items:stretch;flex:1 1 0;text-align:center}
 .num:first-child{flex-grow:1.4}
-.num__v{font-size:clamp(2rem,3.4vw,3.5rem);line-height:1.12;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:10px;font-variant-numeric:tabular-nums}
+.num__v{font-size:clamp(2rem,3.4vw,3.5rem);line-height:1.12;cursor:ns-resize;touch-action:manipulation;user-select:none;-webkit-user-select:none;border-radius:10px;font-variant-numeric:tabular-nums}
 .num__sep{font-size:clamp(1.3rem,2.2vw,2.2rem);opacity:1}
 .num__b{border:0;background:var(--gris);border-radius:10px;min-height:44px;font:700 1.5rem/1 Figtree,sans-serif;transition:background .15s}
 .num__b:hover{background:#DCE2EA}.num__b:active{background:var(--marino);color:#fff}
@@ -111,8 +111,8 @@ h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
 .temas button{border:2px solid rgba(255,255,255,.45);background:none;border-radius:10px;min-height:46px;padding:0 1rem;font-weight:700}
 .temas button[aria-pressed=true]{background:var(--ama);border-color:var(--ama);color:var(--marino)}
 .ruedas{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(19px,2.75vw,38px),1fr));gap:clamp(4px,.55vw,8px)}
-.ruedas i{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--marino) 0 24%,#3A5086 25% 100%);transition:background-color .2s,transform .45s var(--sale);transition-delay:calc(var(--i)*3ms)}
-.ruedas i.si{background:radial-gradient(circle,var(--marino) 0 24%,var(--ama) 25% 100%);transform:rotate(180deg) scale(1.08)}
+.ruedas i{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,var(--marino) 0 24%,#3A5086 25% 100%);transition:opacity .25s;transition-delay:calc(var(--i)*3ms)}
+.ruedas i.si{background:radial-gradient(circle,var(--marino) 0 24%,var(--ama) 25% 100%)}
 .opiniones__dice{font:800 clamp(1.4rem,3vw,2.7rem)/1.1 var(--tit);letter-spacing:-.045em;margin:0 0 1.5rem}
 .opiniones__dice b{font-weight:900;color:var(--ama)}
 

@@ -45,9 +45,11 @@ const CONFIG = {
     const n = el.dataset.parte, v = $('.num__v', el);
     $$('.num__b', el).forEach(b => b.addEventListener('click', () => mueve(n, +b.dataset.paso)));
     v.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 3, PageDown: -3, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); mueve(n, d); } });
-    v.addEventListener('focus', () => { foco(n); pinta(n); });
+    v.addEventListener('focus', () => { if (v.matches(':focus-visible')) { foco(n); pinta(n); } });
+    v.addEventListener('click', () => { foco(n); pinta(n); });
     let y0 = null;
-    v.addEventListener('pointerdown', e => { y0 = e.clientY; v.setPointerCapture(e.pointerId); foco(n); pinta(n); });
+    // con el ratón se puede arrastrar; con el dedo no, para poder bajar por la página sin cambiar la medida
+    v.addEventListener('pointerdown', e => { if (e.pointerType === 'touch') return; y0 = e.clientY; v.setPointerCapture(e.pointerId); foco(n); pinta(n); });
     v.addEventListener('pointermove', e => { if (y0 === null) return; const d = Math.trunc((y0 - e.clientY) / 22); if (d) { y0 -= d * 22; mueve(n, d); } });
     const fin = () => { y0 = null; }; v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin);
   });
@@ -114,7 +116,8 @@ const CONFIG = {
   /* ---------- la foto de tu coche, junto al formulario ---------- */
   const fotoEl = $('#mi-coche'); let deFoto = '', haciendo = false;
   const retrata = async () => { const c = [R.coche, R.color, R.a, R.p, R.r].join(); if (haciendo || !R.lista || c === deFoto || pedir.getBoundingClientRect().top > innerHeight * 2.5 || $('#escena').getBoundingClientRect().bottom > 0) return; haciendo = true; const b = await R.foto(); if (b) { if (fotoEl.src) URL.revokeObjectURL(fotoEl.src); fotoEl.src = URL.createObjectURL(b); fotoEl.hidden = false; deFoto = c; } haciendo = false; };
-  addEventListener('scroll', retrata, { passive: true }); setInterval(retrata, 1500);
+  // solo con la página quieta: hacer la foto mientras se baja daría un tirón
+  let tFoto, ultimo = 0; addEventListener('scroll', () => { ultimo = Date.now(); clearTimeout(tFoto); tFoto = setTimeout(retrata, 260); }, { passive: true }); setInterval(() => { if (Date.now() - ultimo > 400) retrata(); }, 1500);
 
   /* ---------- pedir ---------- */
   const f = $('#form'), msg = $('.frase__msg'), t0 = Date.now();
@@ -148,6 +151,6 @@ const CONFIG = {
   $('#cargar-mapa').addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
 
   /* ---------- el 3D se carga cuando la página ya se ve ---------- */
-  const carga = () => import('./taller.js').then(m => m.arranca()).catch(() => { });
+  const carga = () => import('./taller.js?v=2').then(m => m.arranca()).catch(() => { });
   if (document.readyState === 'complete') setTimeout(carga, 30); else addEventListener('load', () => setTimeout(carga, 30));
 })();

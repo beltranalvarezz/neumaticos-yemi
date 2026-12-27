@@ -16,7 +16,7 @@ export const COCHES = {
 
 const S = (color, o) => new MeshStandardMaterial({ color, ...o });
 const comunes = {
-  faro: new MeshPhysicalMaterial({ color: '#f4f8fc', transparent: true, opacity: .2, roughness: .03, envMapIntensity: 1.5, depthWrite: false }),
+  faro: S('#fff', { color: '#f4f8fc', transparent: true, opacity: .2, roughness: .03, envMapIntensity: 1.5, depthWrite: false }),
   ambar: S('#ff8a12', { roughness: .2, emissive: '#ff7a00', emissiveIntensity: .12 }),
   cromo: S('#d6dade', { metalness: 1, roughness: .16, envMapIntensity: 1.25 }), gris: S('#a4a9af', { metalness: .55, roughness: .42 }),
   negro: S('#121315', { roughness: .52, envMapIntensity: .75, side: DoubleSide }), goma: S('#0b0b0c', { roughness: .85, envMapIntensity: .5 }),
@@ -25,19 +25,20 @@ const comunes = {
 
 const carga = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), base = new URL('../coches/', import.meta.url).href;
 /* Devuelve { grupo, C, pintura, luces } del coche pedido */
-export async function traeCoche(id, matricula, calle) {
+export async function traeCoche(id, matricula, calle, flojo) {
   const C = COCHES[id], g = new Group(), luz = { value: 0 };
-  const pintura = new MeshPhysicalMaterial({ color: '#fff', metalness: .5, roughness: .42, clearcoat: 1, clearcoatRoughness: .02, envMap: calle, envMapIntensity: .8 });
+  // sin tarjeta gráfica, la laca va en la misma capa: brilla parecido y cuesta la mitad
+  const pintura = flojo ? new MeshStandardMaterial({ color: '#fff', metalness: .5, roughness: .24, envMap: calle, envMapIntensity: 1 }) : new MeshPhysicalMaterial({ color: '#fff', metalness: .5, roughness: .42, clearcoat: 1, clearcoatRoughness: .02, envMap: calle, envMapIntensity: .8 });
   pintura.onBeforeRender = () => { pintura.metalness = Math.min(pintura.color.r, pintura.color.g, pintura.color.b) > .5 ? .06 : .5; }; // el blanco, sin metalizar
   const m = {
     ...comunes, pintura,
-    cristal: new MeshPhysicalMaterial({ color: '#0a0f12', transparent: C.luna < 1, opacity: C.luna, roughness: .03, metalness: 0, envMapIntensity: 1.7, depthWrite: C.luna > .9 }),
+    cristal: S('#fff', { color: '#0a0f12', transparent: C.luna < 1, opacity: C.luna, roughness: .03, metalness: 0, envMapIntensity: 1.7, depthWrite: C.luna > .9 }),
     rojo: S('#b3070f', { roughness: .12, envMapIntensity: 1.3, emissive: '#ff1208', transparent: true, opacity: .9 }), rojofondo: S('#8d040b', { roughness: .22, metalness: .2, emissive: '#ff1208' }),
     luz: S('#ffffff', { roughness: .2, emissive: '#fff6e0' }),
   };
   m.cristal.envMap = calle; for (const n of ['faro', 'cromo']) comunes[n].envMap = calle;
   const { scene } = await carga.loadAsync(base + C.url + '.glb');
-  scene.traverse(o => { if (!o.isMesh) return; o.material = m[o.material.name.replace(/^m_/, '').replace(/\.\d+$/, '')] || m.negro; const t = o.material.transparent; o.castShadow = !t; o.receiveShadow = !t; if (t) o.renderOrder = o.material === m.faro ? 6 : 5; });
+  scene.traverse(o => { if (!o.isMesh) return; o.material = m[o.material.name.replace(/^m_/, '').replace(/\.\d+$/, '')] || m.negro; const t = o.material.transparent; if (t) o.renderOrder = o.material === m.faro ? 6 : 5; });
   g.add(scene);
   for (const [x, y, z] of C.mat) { const p = new Mesh(new BoxGeometry(.07, 1.1, 5), [matricula, matricula, comunes.negro, comunes.negro, comunes.negro, comunes.negro]); p.position.set(x + Math.sign(x) * .04, y, 0); p.rotation.z = z; g.add(p); }
   // enciende faros y pilotos: 0 apagado, 1 encendido
