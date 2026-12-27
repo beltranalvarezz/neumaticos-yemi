@@ -15,15 +15,18 @@ const TEST0 = new Color('#7d5a06'), GOMA0 = new Color('#232324'), GOMA1 = new Co
 const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const V = (x, y, z) => new Vector3(x, y, z);
 const respira = () => new Promise(r => setTimeout(r)); // deja sitio a la página entre un trabajo y otro
+// espera a que la gráfica termine de prepararse, pero nunca más de la cuenta: hay móviles que no avisan
+const espera = (p, ms = 1500) => Promise.race([Promise.resolve(p).catch(() => { }), new Promise(r => setTimeout(r, ms))]);
 let intentos = 0;
 
-export async function arranca() {
-  const est = window.yemi, cv = document.getElementById('lienzo');
+// facil: segundo intento, con lo mínimo, para móviles que no pueden con el primero
+export async function arranca(facil = false) {
+  const est = window.yemi, cv = document.getElementById('lienzo'); est.paso = 'letras';
   await Promise.race([Promise.all(['900 100px Unbounded', '500 100px Figtree', '800 100px Figtree'].map(f => document.fonts.load(f, 'YEMI205'))), new Promise(r => setTimeout(r, 2500))]);
   const angosto = matchMedia('(max-width: 899px)'); let movil = angosto.matches;
   // sin tarjeta gráfica (o con el navegador sin usarla) dibuja el procesador: se nota en el nombre y se le pide menos
-  const flojo = (() => { const g = document.createElement('canvas').getContext('webgl'); if (!g) throw new Error('sin 3D'); const x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /basic render|swiftshader|llvmpipe|software/i.test(n); })();
-  const rd = new WebGLRenderer({ canvas: cv, antialias: !flojo, powerPreference: 'high-performance' });
+  const flojo = facil || (() => { if (matchMedia('(pointer: coarse)').matches && /iPhone|iPad|Android/i.test(navigator.userAgent)) return false; const g = document.createElement('canvas').getContext('webgl'); if (!g) throw new Error('sin 3D'); const x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /basic render|swiftshader|llvmpipe|software/i.test(n); })();
+  est.paso = 'gráfica'; const rd = new WebGLRenderer({ canvas: cv, antialias: !flojo, powerPreference: facil ? 'default' : 'high-performance' }); est.paso = 'luces';
   rd.toneMapping = LinearToneMapping; rd.toneMappingExposure = .98; rd.outputColorSpace = SRGBColorSpace;
   /* nitidez: parado se dibuja siempre a tope; en marcha, a tope también salvo que el equipo no llegue */
   let factor = flojo ? .47 : 1, puesta = 0; const tope = () => flojo ? 1.5 : Math.min(Math.max(devicePixelRatio || 1, 1), movil ? 2 : 1.75), enMarcha = () => Math.max(flojo ? .55 : .9, tope() * factor);
@@ -31,7 +34,7 @@ export async function arranca() {
   const ajusta = d => { const w = Math.floor(vw * d), h = Math.floor(vh * d); if (cv.width === w && cv.height === h) return; puesta = d; rd.setPixelRatio(d); rd.setSize(vw, vh, false); };
   // si el móvil corta el 3D (al cambiar de aplicación, por ejemplo), queda la imagen y se vuelve a montar
   let vivo = true;
-  cv.addEventListener('webglcontextlost', () => { vivo = false; est.lista = false; document.documentElement.classList.remove('con-3d'); if (intentos++ > 2) return; const otra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', otra); const n = cv.cloneNode(); cv.replaceWith(n); arranca().catch(() => { }); }; document.hidden ? document.addEventListener('visibilitychange', otra) : setTimeout(otra, 400); });
+  cv.addEventListener('webglcontextlost', () => { vivo = false; est.lista = false; document.documentElement.classList.remove('con-3d'); if (intentos++ > 2) return; const otra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', otra); const n = cv.cloneNode(); cv.replaceWith(n); arranca(intentos > 1).catch(() => { }); }; document.hidden ? document.addEventListener('visibilitychange', otra) : setTimeout(otra, 400); });
 
   const esc = new Scene(); esc.background = new Color('#E9EDF3');
   const cam = new PerspectiveCamera(24, 1, 2, 600);
@@ -160,7 +163,7 @@ export async function arranca() {
 
   const COLOR = new Color(); let clave = '', ancho = est.a;
   const pedidos = {};
-  const pide = id => pedidos[id] ||= traeCoche(id, matricula, calle, flojo).then(async c => { c.pintura.color.set(est.color); if (rd.compileAsync) await rd.compileAsync(c.grupo, cam, esc).catch(() => { }); hechos[id] = c; }).catch(() => { delete pedidos[id]; });
+  const pide = id => pedidos[id] ||= traeCoche(id, matricula, calle, flojo).then(async c => { c.pintura.color.set(est.color); await espera(rd.compileAsync(c.grupo, cam, esc)); hechos[id] = c; }).catch(e => { est.fallo = 'coche ' + id + ': ' + e.message; delete pedidos[id]; });
   // sube el coche a la gráfica en un punto del lienzo, para que al elegirlo salga sin parón
   function calienta(id) { const c = hechos[id]; if (!c || c === actual || c.listo) return; c.listo = true; carro.add(c.grupo); c.grupo.traverse(o => { o.frustumCulled = false; }); rd.setScissorTest(true); rd.setScissor(0, 0, 1, 1); rd.render(esc, cam); rd.setScissorTest(false); carro.remove(c.grupo); c.grupo.traverse(o => { o.frustumCulled = true; }); pinta3D(); }
   function ponCoche(id) { if (actual) carro.remove(actual.grupo); actual = hechos[id]; carro.add(actual.grupo); tipo = id; }
@@ -297,11 +300,11 @@ export async function arranca() {
   }
   est.foto = () => new Promise(r => { foto = r; });
 
-  await pide(est.coche); if (!hechos[est.coche]) throw new Error('sin coche');
+  est.paso = 'coche'; await pide(est.coche); if (!hechos[est.coche]) throw new Error('sin coche');
   mide(); mueve(performance.now(), 0, scrollY); mide(); await respira();
-  if (rd.compileAsync) await rd.compileAsync(esc, cam).catch(() => { });
+  est.paso = 'materiales'; await espera(rd.compileAsync(esc, cam));
   await respira(); ajusta(tope()); pinta3D();
-  document.documentElement.classList.add('con-3d'); est.lista = true; est.v = v; est.dbg = { cam, esc, rd, flojo, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
+  document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { cam, esc, rd, flojo, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
   requestAnimationFrame(cuadro);
   // los otros dos coches, uno a uno y solo cuando no se está moviendo nada
   (async () => { const calma = async ms => { const f = performance.now() + 9000; do await new Promise(r => setTimeout(r, 200)); while (vivo && parado < ms && performance.now() < f); }; await new Promise(r => setTimeout(r, 1200)); for (const id of ['utilitario', 'suv', 'furgoneta']) { if (hechos[id]) continue; await calma(400); await pide(id); await calma(300); if (vivo) calienta(id); } })();

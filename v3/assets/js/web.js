@@ -151,6 +151,14 @@ const CONFIG = {
   $('#cargar-mapa').addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
 
   /* ---------- el 3D se carga cuando la página ya se ve ---------- */
-  const carga = () => import('./taller.js?v=2').then(m => m.arranca()).catch(() => { });
+  // si falla, un segundo intento con lo mínimo; si tampoco, queda la imagen
+  const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); };
+  const carga = () => import('./taller.js?v=3').then(m => m.arranca().catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
+  // añadiendo ?prueba al enlace sale un cuadro que dice qué le pasa al 3D en ese móvil
+  if (/[?&]prueba/.test(location.search)) {
+    const q = document.createElement('pre'); q.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:#fff;color:#000;border:3px solid #000;font:14px/1.4 monospace;white-space:pre-wrap'; document.body.append(q);
+    addEventListener('error', e => falla(e.message)); addEventListener('unhandledrejection', e => falla(e.reason)); let n = 0, t = performance.now(), f = 0; (function c() { n++; const a = performance.now(); if (a - t > 1000) { f = Math.round(n * 1000 / (a - t)); n = 0; t = a; } requestAnimationFrame(c); })();
+    setInterval(() => { const c = $('#lienzo'), e = $('#escena').getBoundingClientRect(); q.textContent = `3D: ${R.lista ? 'SÍ' : 'NO'} · paso: ${R.paso || 'sin empezar'} · ${f} img/s\nfallo: ${R.fallo || 'ninguno'}\nescena ${Math.round(e.width)}x${Math.round(e.height)} · lienzo ${c.width}x${c.height} · pantalla ${innerWidth}x${innerHeight}\n${navigator.userAgent}`; }, 500);
+  }
   if (document.readyState === 'complete') setTimeout(carga, 30); else addEventListener('load', () => setTimeout(carga, 30));
 })();

@@ -1,7 +1,9 @@
 /* Neumáticos Yemi. Los colores son los de su fachada: rótulo blanco, letras azules, marco amarillo y zócalo azul marino. */
 @font-face{font-family:Unbounded;src:url(../fonts/unbounded.woff2) format("woff2");font-weight:200 900;font-display:swap}
 @font-face{font-family:Figtree;src:url(../fonts/figtree.woff2) format("woff2");font-weight:300 800;font-display:swap}
-:root{--azul:#1B4C9C;--marino:#15294F;--marino2:#22386A;--ama:#FFB400;--gris:#EDF0F4;--linea:#C6CEDA;--blanco:#fff;--lado:clamp(1.15rem,4.4vw,4.5rem);--r:12px;--cab:64px;--esc:47svh;--tit:Unbounded,"Arial Black",sans-serif;--sale:cubic-bezier(.2,.9,.25,1)}
+:root{--azul:#1B4C9C;--marino:#15294F;--marino2:#22386A;--ama:#FFB400;--gris:#EDF0F4;--linea:#C6CEDA;--blanco:#fff;--lado:clamp(1.15rem,4.4vw,4.5rem);--r:12px;--cab:64px;--alto:100vh;--esc:calc(var(--alto)*.47);--tit:Unbounded,"Arial Black",sans-serif;--sale:cubic-bezier(.2,.9,.25,1)}
+/* los móviles con un sistema antiguo no conocen «svh»: para ellos, vh */
+@supports (height:1svh){:root{--alto:100svh}}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font:500 1.0625rem/1.5 Figtree,system-ui,sans-serif;color:var(--marino);background:#fff;overflow-x:clip;-webkit-font-smoothing:antialiased}
@@ -41,14 +43,14 @@ h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
 
 /* ---------- el taller: la escena se queda y los pasos van pasando ---------- */
 .taller{position:relative}
-#escena{position:sticky;top:var(--cab);height:calc(100vh - var(--cab));height:calc(100svh - var(--cab));background:#E9EDF3;overflow:hidden;z-index:1}
+#escena{position:sticky;top:var(--cab);height:calc(var(--alto) - var(--cab));background:#E9EDF3;overflow:hidden;z-index:1}
 #escena img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 #lienzo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .35s}
 .con-3d #lienzo{opacity:1}#lienzo.agarrada{cursor:grabbing}
 .pista{position:absolute;right:var(--lado);bottom:1.1rem;font-weight:700;background:#fff;border-radius:99px;padding:.4rem .9rem;pointer-events:none;opacity:0;transition:opacity .4s}.pista span:first-child{display:none}
 .con-3d .pista{opacity:1}.con-3d .pista.ya{opacity:0}
-.recorrido{position:relative;z-index:2;margin-top:calc(-100svh + var(--cab));pointer-events:none}
-.paso{min-height:calc(100svh - var(--cab));display:flex;align-items:center;padding:2rem var(--lado);scroll-margin-top:var(--cab)}
+.recorrido{position:relative;z-index:2;margin-top:calc(var(--alto)*-1 + var(--cab));pointer-events:none}
+.paso{min-height:calc(var(--alto) - var(--cab));display:flex;align-items:center;padding:2rem var(--lado);scroll-margin-top:var(--cab)}
 .hoja{pointer-events:auto;width:min(33rem,39vw);background:#fff;border-radius:22px;padding:clamp(1.4rem,2.2vw,2.3rem)}
 .paso:not(.inicio){padding-bottom:6rem}
 .inicio .hoja{background:none;padding:0;width:min(44rem,43vw);align-self:flex-start;margin-top:4vh}
@@ -225,7 +227,7 @@ h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
   .pista span:first-child{display:inline}.pista span:last-child{display:none}
   .pista{bottom:.6rem;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.95rem}
   .recorrido{margin-top:0}
-  .paso{display:block;min-height:calc(100svh - var(--cab) - var(--esc));padding:1.5rem var(--lado) 3.4rem!important;scroll-margin-top:calc(var(--cab) + var(--esc))}
+  .paso{display:block;min-height:calc(var(--alto) - var(--cab) - var(--esc));padding:1.5rem var(--lado) 3.4rem!important;scroll-margin-top:calc(var(--cab) + var(--esc))}
   .hoja,.inicio .hoja{width:auto;margin:0;padding:0;border-radius:0}
   .paso+.paso{border-top:10px solid var(--gris)}
   .inicio h1{font-size:clamp(1.85rem,10.1vw,5rem)}
@@ -252,6 +254,6 @@ h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
   .pie{padding-bottom:7rem}.pie__in{grid-template-columns:1fr 1fr}.pie ul{grid-column:1/-1}
 }
 /* pantallas bajas o apaisadas: menos escena, más mandos */
-@media (max-width:899px) and (max-height:640px){:root{--esc:42svh}}
+@media (max-width:899px) and (max-height:640px){:root{--esc:calc(var(--alto)*.42)}}
 @media (max-width:360px){.inicio .puertas{flex-wrap:wrap}.puertas .btn{width:100%}.averias__lista button{font-size:.94rem}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
