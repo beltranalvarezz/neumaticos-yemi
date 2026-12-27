@@ -21,12 +21,13 @@ let intentos = 0;
 
 // facil: segundo intento, con lo mínimo, para móviles que no pueden con el primero
 export async function arranca(facil = false) {
-  const est = window.yemi, cv = document.getElementById('lienzo'); est.paso = 'letras';
-  await Promise.race([Promise.all(['900 100px Unbounded', '500 100px Figtree', '800 100px Figtree'].map(f => document.fonts.load(f, 'YEMI205'))), new Promise(r => setTimeout(r, 2500))]);
+  const est = window.yemi, cv = document.getElementById('lienzo'), turno = est.turno = (est.turno || 0) + 1; est.paso = 'letras';
+  const sigue = () => { if (turno !== est.turno) throw new Error('sustituido'); }; // si ya hay otro intento en marcha, este se retira
+  await Promise.race([Promise.all(['900 100px Unbounded', '500 100px Figtree', '800 100px Figtree'].map(f => document.fonts.load(f, 'YEMI205').catch(() => { }))), new Promise(r => setTimeout(r, 2500))]);
   const angosto = matchMedia('(max-width: 899px)'); let movil = angosto.matches;
   // sin tarjeta gráfica (o con el navegador sin usarla) dibuja el procesador: se nota en el nombre y se le pide menos
   const flojo = facil || (() => { if (matchMedia('(pointer: coarse)').matches && /iPhone|iPad|Android/i.test(navigator.userAgent)) return false; const g = document.createElement('canvas').getContext('webgl'); if (!g) throw new Error('sin 3D'); const x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /basic render|swiftshader|llvmpipe|software/i.test(n); })();
-  est.paso = 'gráfica'; const rd = new WebGLRenderer({ canvas: cv, antialias: !flojo, powerPreference: facil ? 'default' : 'high-performance' }); est.paso = 'luces';
+  sigue(); est.paso = 'gráfica'; const rd = new WebGLRenderer({ canvas: cv, antialias: !flojo, powerPreference: facil ? 'default' : 'high-performance' }); est.paso = 'luces';
   rd.toneMapping = LinearToneMapping; rd.toneMappingExposure = .98; rd.outputColorSpace = SRGBColorSpace;
   /* nitidez: parado se dibuja siempre a tope; en marcha, a tope también salvo que el equipo no llegue */
   let factor = flojo ? .47 : 1, puesta = 0; const tope = () => flojo ? 1.5 : Math.min(Math.max(devicePixelRatio || 1, 1), movil ? 2 : 1.75), enMarcha = () => Math.max(flojo ? .55 : .9, tope() * factor);
@@ -300,11 +301,11 @@ export async function arranca(facil = false) {
   }
   est.foto = () => new Promise(r => { foto = r; });
 
-  est.paso = 'coche'; await pide(est.coche); if (!hechos[est.coche]) throw new Error('sin coche');
+  est.paso = 'coche'; await pide(est.coche); sigue(); if (!hechos[est.coche]) throw new Error('sin coche');
   mide(); mueve(performance.now(), 0, scrollY); mide(); await respira();
   est.paso = 'materiales'; await espera(rd.compileAsync(esc, cam));
   await respira(); ajusta(tope()); pinta3D();
-  document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { cam, esc, rd, flojo, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
+  sigue(); document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { cam, esc, rd, flojo, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
   requestAnimationFrame(cuadro);
   // los otros dos coches, uno a uno y solo cuando no se está moviendo nada
   (async () => { const calma = async ms => { const f = performance.now() + 9000; do await new Promise(r => setTimeout(r, 200)); while (vivo && parado < ms && performance.now() < f); }; await new Promise(r => setTimeout(r, 1200)); for (const id of ['utilitario', 'suv', 'furgoneta']) { if (hechos[id]) continue; await calma(400); await pide(id); await calma(300); if (vivo) calienta(id); } })();

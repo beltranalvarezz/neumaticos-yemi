@@ -150,10 +150,19 @@ const CONFIG = {
   ck.addEventListener('click', e => { const a = e.target.dataset.ck; if (!a) return; guarda(a === 'aceptar' ? { externos: true, analitica: true } : a === 'rechazar' ? { externos: false, analitica: false } : { externos: $('#ck-externos').checked, analitica: $('#ck-analitica').checked }); volver?.focus(); });
   $('#cargar-mapa').addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
 
+  /* ---------- sin 3D (o mientras llega): fotos del mismo taller que cambian con el coche, el color, el dibujo y la avería ---------- */
+  const foto = $('#escena img'), COLORES = $$('[data-color]').map(b => b.dataset.color), paradas = $$('[data-parada]'), estrecho = matchMedia('(max-width: 899px)'); let sale = 'utilitario-0-coche';
+  setInterval(() => {
+    if (R.lista || document.hidden || !estrecho.matches) return;
+    const corte = $('#escena').getBoundingClientRect().bottom + 150; let p = 'inicio'; paradas.forEach(e => { if (e.getBoundingClientRect().top < corte) p = e.dataset.parada; });
+    const vista = p === 'desgaste' ? (R.mm <= 1.6 ? 'gastada' : R.mm < 4.2 ? 'media' : 'nueva') : p === 'averias' && !R.ok ? R.av : 'coche', n = `${R.coche}-${COLORES.indexOf(R.color)}-${vista}`;
+    if (n === sale) return; sale = n; const i = new Image(); i.onload = () => { if (sale === n) foto.src = i.src; }; i.onerror = () => { if (sale === n) sale = ''; }; i.src = `assets/imagenes/sin3d/${n}.webp`;
+  }, 160);
+
   /* ---------- el 3D se carga cuando la página ya se ve ---------- */
   // si falla, un segundo intento con lo mínimo; si tampoco, queda la imagen
-  const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); };
-  const carga = () => import('./taller.js?v=3').then(m => m.arranca().catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
+  const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); if (!R.lista) $('#escena').dataset.paso = R.paso || 'sin empezar'; };
+  const carga = () => import('./taller.js?v=4').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
   // añadiendo ?prueba al enlace sale un cuadro que dice qué le pasa al 3D en ese móvil
   if (/[?&]prueba/.test(location.search)) {
     const q = document.createElement('pre'); q.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:#fff;color:#000;border:3px solid #000;font:14px/1.4 monospace;white-space:pre-wrap'; document.body.append(q);

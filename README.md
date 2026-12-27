@@ -75,6 +75,7 @@ El cliente elige coche (turismo, SUV o furgoneta) delante de la fachada del tall
 | Textos | `v3/index.html` y, para averías y desgaste, `v3/assets/js/web.js` |
 | Colores | `v3/assets/css/yemi.css`, bloque `:root` |
 | La escena 3D | `v3/fuente/taller.js` (cámara, averías, montaje), `horno.js` (luz ya calculada de la fachada), `coche.js` (coches) y `rueda.js` (ruedas). Después de editarlos: `sh v3/fuente/genera.sh <carpeta con node_modules de three y esbuild>`. Al publicar, subir el número `?v=` en `v3/index.html` y en `v3/assets/js/web.js`. Si en un móvil no sale el 3D, abrir el enlace con `?prueba` al final: un cuadro dice en qué paso se queda. Probar también sin tarjeta gráfica: ahí es donde iba a tirones |
+| Fotos sin 3D | `v3/assets/imagenes/sin3d/<coche>-<color>-<vista>.webp`: 144 fotos de la propia escena para los móviles donde el 3D no arranca (3 coches × 6 colores × 8 vistas). Si cambia la escena, hay que rehacerlas. La etiqueta «Fotos · …» de la esquina dice en qué paso se quedó el 3D |
 | Los tres coches | `v3/assets/coches/*.glb`. Se preparan con Blender (`v3/fuente/coches/prepara.py`) y se comprimen con `comprime.mjs` |
 
 - **Créditos obligatorios:** los coches son modelos de Sketchfab con licencia CC BY 4.0, modificados. Los autores (Comrade1280, 1d_inc y memoov) están citados en `v3/legal/aviso-legal.html`. No quitar esa línea.
