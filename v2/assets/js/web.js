@@ -1,0 +1,142 @@
+/* Neumáticos Yemi · web.js
+ * EDITAR AQUÍ los datos del taller. */
+const CONFIG = {
+  whatsapp: '34674605241', // TEMPORAL para la demo: número de Beltrán. Cambiar por el WhatsApp del taller (con prefijo, solo cifras)
+  ga4: '',                 // Google Analytics 4 (G-XXXXXXX). Si se rellena, aparece el aviso de cookies al entrar
+  telefono: '937 80 77 11',
+  mapa: 'Neumáticos Yemi, Carrer de Mozart 102, Terrassa',
+  // horario por día (0 = domingo), en minutos desde las 00:00 (Google Maps, dic 2026)
+  horario: { 1: [[510, 780], [900, 1140]], 2: [[510, 780], [900, 1140]], 3: [[510, 780], [900, 1140]], 4: [[510, 780], [900, 1140]], 5: [[510, 810]] },
+  clave: 'yemi-consent-v1',
+};
+
+(() => {
+  'use strict';
+  const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // estado que comparten la página y la rueda 3D (fuente/rueda.js lo lee en cada fotograma)
+  const R = window.rueda = { a: 205, p: 55, r: 16, foco: null, mm: 6, av: 'pinchazo', ok: false };
+
+  /* ---------- menú ---------- */
+  const abre = $('.cab__abre'), raiz = document.documentElement;
+  const menu = v => { raiz.classList.toggle('menu-abierto', v); abre.setAttribute('aria-expanded', v); abre.textContent = v ? 'Cerrar' : 'Menú'; };
+  if (abre) { abre.addEventListener('click', () => menu(!raiz.classList.contains('menu-abierto'))); $$('#menu a').forEach(a => a.addEventListener('click', () => menu(false))); addEventListener('keydown', e => { if (e.key === 'Escape' && raiz.classList.contains('menu-abierto')) { menu(false); abre.focus(); } }); }
+
+  /* ---------- medida ---------- */
+  const rango = (a, b, p) => Array.from({ length: (b - a) / p + 1 }, (_, i) => a + i * p);
+  const PARTES = {
+    ancho: { k: 'a', v: rango(135, 325, 10), t: n => `${n} es el ancho de la goma: ${n} milímetros.` },
+    perfil: { k: 'p', v: rango(25, 85, 5), t: n => `${n} es lo alto de la goma: el ${n} % del ancho.` },
+    llanta: { k: 'r', v: rango(13, 22, 1), t: n => `R${n} es el tamaño de la llanta: ${n} pulgadas.` },
+  };
+  const campoMedida = $('[name=medida]'), dice = $('#medida-dice');
+  const medida = () => `${R.a}/${R.p} R${R.r}`;
+  const pinta = parte => {
+    for (const n in PARTES) { const P = PARTES[n], el = $(`[data-parte=${n}]`), v = $('.num__v', el); v.textContent = R[P.k]; v.setAttribute('aria-valuenow', R[P.k]); v.setAttribute('aria-valuemin', P.v[0]); v.setAttribute('aria-valuemax', P.v[P.v.length - 1]); el.classList.toggle('activo', R.foco === n); }
+    $$('.js-medida').forEach(e => e.textContent = medida()); campoMedida.value = medida();
+    $$('.medidas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === `${R.a}/${R.p}/${R.r}`));
+    const alto = Math.round((R.r * 25.4 + 2 * R.a * R.p / 100) / 10);
+    if (parte) dice.textContent = PARTES[parte].t(R[PARTES[parte].k]) + (alto < 50 || alto > 80 ? ' Ojo, esta medida no es habitual: compruébala en tu rueda.' : '');
+  };
+  let tFoco; const foco = n => { R.foco = n; clearTimeout(tFoco); tFoco = setTimeout(() => { R.foco = null; pinta(); }, 4200); };
+  const mueve = (n, d) => { const P = PARTES[n], i = P.v.indexOf(R[P.k]); R[P.k] = P.v[Math.min(P.v.length - 1, Math.max(0, i + d))]; foco(n); pinta(n); };
+  $$('.num').forEach(el => {
+    const n = el.dataset.parte, v = $('.num__v', el);
+    $$('.num__b', el).forEach(b => b.addEventListener('click', () => mueve(n, +b.dataset.paso)));
+    v.addEventListener('keydown', e => { const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 3, PageDown: -3, Home: -99, End: 99 }[e.key]; if (d) { e.preventDefault(); mueve(n, d); } });
+    v.addEventListener('focus', () => { foco(n); pinta(n); });
+    let y0 = null;
+    v.addEventListener('pointerdown', e => { y0 = e.clientY; v.setPointerCapture(e.pointerId); foco(n); pinta(n); });
+    v.addEventListener('pointermove', e => { if (y0 === null) return; const d = Math.trunc((y0 - e.clientY) / 22); if (d) { y0 -= d * 22; mueve(n, d); } });
+    const fin = () => { y0 = null; }; v.addEventListener('pointerup', fin); v.addEventListener('pointercancel', fin);
+  });
+  $$('.medidas button').forEach(b => b.addEventListener('click', () => { [R.a, R.p, R.r] = b.dataset.m.split('/').map(Number); R.foco = null; pinta(); const alto = Math.round((R.r * 25.4 + 2 * R.a * R.p / 100) / 10); dice.textContent = `Con ${medida()}, la rueda mide unos ${alto} cm de alto.`; }));
+  pinta();
+
+  /* ---------- desgaste ---------- */
+  const mm = $('#mm'), es = n => n.toFixed(1).replace('.', ',').replace(',0', '');
+  const gasta = () => {
+    const n = R.mm = +mm.value, t = $('#mm-t'), p = $('#mm-p'); let a, b;
+    if (n <= 1.6) { a = 'Hay que cambiarlas.'; b = `Con ${es(n)} mm ya no cumplen. La ley pide al menos 1,6 mm de dibujo.`; if (n > 1.5) b = 'Con 1,6 mm están en el mínimo legal. No esperes más.'; }
+    else if (n < 3) { a = 'Pide precio ya.'; b = `Con ${es(n)} mm aún son legales, pero el RACE recomienda no bajar de 3.`; }
+    else if (n < 4.2) { a = 'Ve mirando precios.'; b = `Con ${es(n)} mm les queda poco.`; }
+    else if (n < 7) { a = 'Te quedan.'; b = `Con ${es(n)} mm de dibujo vas bien.`; }
+    else { a = 'Están nuevas.'; b = `Con ${es(n)} mm de dibujo no hay nada que hacer. Las rayas de colores se van al rodar.`; }
+    if (t.textContent !== a) t.textContent = a; p.textContent = b; mm.setAttribute('aria-valuetext', `${es(n)} milímetros. ${a}`);
+  };
+  mm.addEventListener('input', gasta); gasta();
+
+  /* ---------- averías ---------- */
+  const AV = {
+    pinchazo: ['Reparar el pinchazo', 'Ven al taller. Si se puede reparar, te lo arreglamos al momento.', 'Fuera el clavo. La rueda vuelve a tener aire.', 'Quitar el clavo'],
+    vibra: ['Equilibrar las ruedas', 'Si el volante tiembla al coger velocidad, suele faltar peso en un lado de la rueda.', 'Un plomo pequeño en la llanta y deja de temblar.', 'Poner el plomo'],
+    lado: ['Alinear la dirección', 'Si sueltas un poco el volante y el coche se va solo, las ruedas no miran rectas.', 'Ruedas rectas. El coche vuelve a su carril.', 'Ponerla recta'],
+    otra: ['Mecánica', 'Cuéntanos qué le pasa y te decimos si te lo podemos hacer.', 'Rueda montada. Cuéntanos lo demás y lo miramos.', 'Montar la rueda'],
+  };
+  const avOk = $('#av-ok'), avP = $('#av-p');
+  const averia = (id, ok) => { R.av = id; R.ok = ok; const a = AV[id]; $('#av-t').textContent = a[0]; avP.textContent = ok ? a[2] : a[1]; avOk.textContent = ok ? 'Verlo otra vez' : a[3]; $('#av-pedir').dataset.motivo = id; $$('[data-av]').forEach(b => b.setAttribute('aria-pressed', b.dataset.av === id)); };
+  $$('[data-av]').forEach(b => b.addEventListener('click', () => averia(b.dataset.av, false)));
+  avOk.addEventListener('click', () => averia(R.av, !R.ok)); averia('pinchazo', false);
+
+  /* ---------- 239 opiniones ---------- */
+  const caja = $('#ruedas'); caja.innerHTML = Array.from({ length: 239 }, (_, i) => `<i style="--i:${i % 60}"></i>`).join('');
+  const puntos = [...caja.children];
+  const tema = b => { const n = +b.dataset.n; puntos.forEach((p, i) => p.classList.toggle('si', i < n)); $('#op-n').textContent = n; $('#op-t').textContent = b.dataset.t; $$('.temas button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
+  $$('.temas button').forEach(b => b.addEventListener('click', () => tema(b)));
+  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); tema($('.temas button')); } }, { threshold: .25 }).observe(caja);
+
+  /* ---------- horario en hora de Madrid ---------- */
+  const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], hh = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
+  const reloj = () => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    const d = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), m = (+p.hour % 24) * 60 + +p.minute, hoy = CONFIG.horario[d] || [], ya = hoy.find(([a, b]) => m >= a && m < b);
+    let t;
+    if (ya) t = `Abierto ahora, hasta las ${hh(ya[1])}.`;
+    else { let sig = hoy.find(([a]) => a > m), cu = 'hoy'; for (let i = 1; !sig && i <= 7; i++) { const x = (d + i) % 7; if (CONFIG.horario[x]) { sig = CONFIG.horario[x][0]; cu = i === 1 ? 'mañana' : `el ${DIAS[x]}`; } } t = `Cerrado ahora. Abrimos ${cu} a las ${hh(sig[0])}.`; }
+    $('#estado').textContent = t; $('#semana-t').textContent = t;
+    $$('#semana li').forEach(li => { const es = +li.dataset.d === d; li.classList.toggle('hoy', es); $('u', li)?.remove(); if (es && m >= 480 && m <= 1200) { const u = document.createElement('u'); u.style.left = (m - 480) / 7.2 + '%'; $('.tramo', li).append(u); } });
+  };
+  reloj(); setInterval(reloj, 60000);
+
+  /* ---------- huella de la rueda y barra del móvil ---------- */
+  const huella = $('#huella'), pasos = $('#pasos'), barra = $('#barra'), ops = $('#opiniones'), pedir = $('#pedir');
+  let pend = false;
+  const alMover = () => { pend = false; const r = pasos.getBoundingClientRect(), v = Math.min(1, Math.max(0, (innerHeight * .92 - r.top) / (r.height * .95))); huella.style.setProperty('--v', quieto ? 1 : v); barra.classList.toggle('ya', ops.getBoundingClientRect().top < innerHeight * .5 && pedir.getBoundingClientRect().top > innerHeight * .75); if (R.tocada) $('#pista').classList.add('ya'); };
+  addEventListener('scroll', () => { if (!pend) { pend = true; requestAnimationFrame(alMover); } }, { passive: true }); alMover();
+  addEventListener('pointerup', () => { if (R.tocada) $('#pista').classList.add('ya'); });
+
+  /* ---------- pedir ---------- */
+  const f = $('#form'), msg = $('.frase__msg'), t0 = Date.now();
+  const segun = () => $$('[data-si]', f).forEach(e => { e.hidden = !e.dataset.si.split(' ').includes(f.motivo.value); });
+  f.motivo.addEventListener('change', segun); segun();
+  $$('.js-pedir').forEach(a => a.addEventListener('click', () => { if (a.dataset.motivo) { f.motivo.value = a.dataset.motivo; segun(); } }));
+  campoMedida.addEventListener('change', () => { const x = campoMedida.value.match(/(\d{3})\D+(\d{2})\D+(\d{2})/); if (!x) return; const [a, p, r] = x.slice(1).map(Number); if (PARTES.ancho.v.includes(a) && PARTES.perfil.v.includes(p) && PARTES.llanta.v.includes(r)) { R.a = a; R.p = p; R.r = r; pinta(); } });
+  const FALTA = { nombre: 'Escribe tu nombre.', telefono: 'Escribe un teléfono de 9 cifras.', privacidad: 'Marca la casilla de privacidad.' };
+  const mira = el => { const ok = el.checkValidity(); (el.type === 'checkbox' ? el.closest('.check') : el).classList.toggle('mal', !ok); el.setAttribute('aria-invalid', !ok); return ok; };
+  f.addEventListener('input', e => { if (e.target.getAttribute('aria-invalid') === 'true') mira(e.target); });
+  f.addEventListener('submit', e => {
+    e.preventDefault(); msg.textContent = '';
+    if (f.web.value || Date.now() - t0 < 3000) { msg.textContent = 'Espera un segundo y vuelve a pulsar.'; return; }
+    const mal = ['nombre', 'telefono', 'privacidad'].map(n => f[n]).filter(el => !mira(el));
+    if (mal.length) { msg.textContent = mal.map(el => FALTA[el.name]).join(' '); mal[0].focus(); return; }
+    const m = f.motivo, cual = m.options[m.selectedIndex].text, r = m.value === 'ruedas', n = m.value === 'nose';
+    const texto = `Hola, soy ${f.nombre.value.trim()}.\nNecesito ${cual}` + (r ? `: ${f.ruedas.value} de medida ${f.medida.value.trim()}` : n ? `: ${f.ruedas.value}` : '') + '.' + (f.coche.value.trim() ? `\nTengo un ${f.coche.value.trim()}.` : '') + `\nMi teléfono es el ${f.telefono.value.trim()}.` + (f.mensaje.value.trim() ? `\n\n${f.mensaje.value.trim()}` : '');
+    if (!CONFIG.whatsapp) { msg.textContent = `Llámanos al ${CONFIG.telefono} y te atendemos.`; return; }
+    window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
+    msg.textContent = 'Se abre WhatsApp con el mensaje escrito. Solo falta darle a enviar.';
+  });
+
+  /* ---------- cookies: nada se carga sin permiso ---------- */
+  const ck = $('#cookies'), lee = () => { try { return JSON.parse(localStorage.getItem(CONFIG.clave)); } catch { return null; } };
+  const mapa = () => { const b = $('#mapa'); if ($('iframe', b)) return; b.classList.add('con'); b.innerHTML = `<iframe title="Mapa: ${CONFIG.mapa}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(CONFIG.mapa)}&output=embed"></iframe>`; };
+  const aplica = c => { if (c?.externos) mapa(); if (c?.analitica && CONFIG.ga4 && !window.gtag) { const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${CONFIG.ga4}`; document.head.append(s); window.dataLayer = []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', CONFIG.ga4); } };
+  const guarda = c => { try { localStorage.setItem(CONFIG.clave, JSON.stringify({ ...c, fecha: new Date().toISOString() })); } catch { } ck.hidden = true; aplica(c); };
+  const previo = lee(); if (previo) aplica(previo); else if (CONFIG.ga4) ck.hidden = false;
+  let volver; $$('[data-cookies-open]').forEach(b => b.addEventListener('click', () => { const c = lee() || {}; $('#ck-externos').checked = !!c.externos; $('#ck-analitica').checked = !!c.analitica; ck.hidden = false; volver = b; $('button', ck).focus(); }));
+  ck.addEventListener('click', e => { const a = e.target.dataset.ck; if (!a) return; guarda(a === 'aceptar' ? { externos: true, analitica: true } : a === 'rechazar' ? { externos: false, analitica: false } : { externos: $('#ck-externos').checked, analitica: $('#ck-analitica').checked }); volver?.focus(); });
+  $('#cargar-mapa').addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
+
+  /* ---------- la rueda 3D se carga cuando la página ya se ve ---------- */
+  const carga = () => import('./rueda.js').then(m => m.arranca()).catch(() => { });
+  if (document.readyState === 'complete') setTimeout(carga, 30); else addEventListener('load', () => setTimeout(carga, 30));
+})();

@@ -3,7 +3,9 @@
 Web de una página para **Neumáticos Yemi**, taller y tienda de neumáticos en Carrer de Mozart, 102, 08224 Terrassa.
 Hecha como propuesta: el taller no tiene web propia (su botón de «sitio web» en Google lleva a un directorio, talleresmecanicos.net).
 
-- En línea: https://beltranalvarezz.github.io/neumaticos-yemi/
+- En línea: https://beltranalvarezz.github.io/neumaticos-yemi/ (abre la web nueva, `v2/`)
+- Versión anterior, guardada y oculta para Google: https://beltranalvarezz.github.io/neumaticos-yemi/v1.html
+- Las tablas de abajo sobre `index.html`, `assets/` y `legal/` son de la versión anterior, que ahora es `v1.html`. La nueva está explicada al final.
 - Estilo: el mismo de la web de Viñas (caja oscura con título enorme, fotos inclinadas, tarjetas blancas, números grandes). Sin 3D.
 - Sin dependencias: HTML, CSS y JS a mano. Se abre tal cual en GitHub Pages.
 
@@ -43,3 +45,22 @@ Hecha como propuesta: el taller no tiene web propia (su botón de «sitio web» 
 ## Checklist (20 puntos)
 
 Aviso legal, privacidad, cookies y términos · banner de cookies con Rechazar igual de visible que Aceptar · mapa y analítica solo con permiso · título y descripción · Open Graph con imagen · JSON-LD (TireShop) · sitemap y robots · 404 con el mismo diseño · favicon · formulario con campo trampa y tiempo mínimo · validación y mensajes claros · un solo botón principal («Pide presupuesto») · botón flotante y barra de móvil · estado abierto/cerrado en hora de Madrid · accesible (saltar al contenido, foco visible, textos alternativos) · movimiento reducido respetado · probado en ordenador (1440 px) y móvil (375 px) sin desbordes.
+
+## Web nueva: `v2/` (27 de diciembre de 2026)
+
+Versión pensada para sorprender: una rueda en 3D, dibujada con código, acompaña toda la página. No usa fotos. En local: `http://localhost:5182/v2/`.
+
+| Qué | Dónde |
+|---|---|
+| WhatsApp, teléfono, horario, Google Analytics | `v2/assets/js/web.js`, bloque `CONFIG` |
+| Textos | `v2/index.html` (comentarios `EDITAR`) y, para averías y desgaste, `v2/assets/js/web.js` |
+| Colores | `v2/assets/css/yemi.css`, bloque `:root` |
+| La rueda 3D | `v2/fuente/rueda.js`. Después de editarla: `sh v2/fuente/genera.sh <carpeta con node_modules de three y esbuild>` |
+
+- Sin 3D disponible se ve una imagen fija (`v2/assets/imagenes/rueda.webp`) y todo lo demás funciona.
+- El aviso de cookies solo sale al entrar si se rellena `ga4`. El mapa pide permiso aparte.
+- Desgaste: mínimo legal de 1,6 mm (Reglamento General de Vehículos) y recomendación del RACE de no bajar de 3 mm (race.es).
+- Tipografías Unbounded y Figtree (licencia OFL). three.js 0.160 (licencia MIT).
+- Los datos pendientes de confirmar con el taller son los mismos de arriba.
+- `index.html` de la raíz solo redirige a `v2/`. La página de error es `404.html`, en la raíz, con el diseño nuevo.
+- Con dominio propio: cambiar `canonical`, `og:url`, `sitemap.xml`, `robots.txt` y las rutas de `404.html`.
