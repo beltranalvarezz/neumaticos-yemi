@@ -134,7 +134,7 @@ const CONFIG = {
   const previo = lee(); if (previo) aplica(previo); else if (CONFIG.ga4) ck.hidden = false;
   let volver; $$('[data-cookies-open]').forEach(b => b.addEventListener('click', () => { const c = lee() || {}; $('#ck-externos').checked = !!c.externos; $('#ck-analitica').checked = !!c.analitica; ck.hidden = false; volver = b; $('button', ck).focus(); }));
   ck.addEventListener('click', e => { const a = e.target.dataset.ck; if (!a) return; guarda(a === 'aceptar' ? { externos: true, analitica: true } : a === 'rechazar' ? { externos: false, analitica: false } : { externos: $('#ck-externos').checked, analitica: $('#ck-analitica').checked }); volver?.focus(); });
-  $('#cargar-mapa').addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
+  $('#cargar-mapa')?.addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
 
   /* ---------- la rueda 3D se carga cuando la página ya se ve ---------- */
   const carga = () => import('./rueda.js').then(m => m.arranca()).catch(() => { });
