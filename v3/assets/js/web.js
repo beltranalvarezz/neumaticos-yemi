@@ -61,6 +61,41 @@ const CONFIG = {
   $$('[data-coche]').forEach(b => b.addEventListener('click', () => { R.coche = b.dataset.coche; $$('[data-coche]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (!mia) { [R.a, R.p, R.r] = TIPO[R.coche]; R.foco = null; pinta(); } }));
   $$('[data-color]').forEach(b => { b.style.setProperty('--c', b.dataset.color); b.addEventListener('click', () => { R.color = b.dataset.color; $$('[data-color]').forEach(x => x.setAttribute('aria-pressed', x === b)); }); });
 
+  /* ===== EL COCHE: va antes que el resto (mapa, cookies, formulario) para que un fallo ahí no lo pare ===== */
+  /* ---------- sin 3D (o mientras llega): fotos del mismo taller que cambian con el coche, el color, el dibujo y la avería ---------- */
+  const foto = $('#escena img'), COLORES = $$('[data-color]').map(b => b.dataset.color), paradas = $$('[data-parada]'), estrecho = matchMedia('(max-width: 899px)'); let sale = 'utilitario-0-coche';
+  setInterval(() => {
+    if (R.lista || document.hidden || !estrecho.matches) return;
+    const corte = $('#escena').getBoundingClientRect().bottom + 150; let p = 'inicio'; paradas.forEach(e => { if (e.getBoundingClientRect().top < corte) p = e.dataset.parada; });
+    const vista = p === 'desgaste' ? (R.mm <= 1.6 ? 'gastada' : R.mm < 4.2 ? 'media' : 'nueva') : p === 'averias' && !R.ok ? R.av : 'coche', n = `${R.coche}-${COLORES.indexOf(R.color)}-${vista}`;
+    if (n === sale) return; sale = n; const i = new Image(); i.onload = () => { if (sale === n) foto.src = i.src; }; i.onerror = () => { if (sale === n) sale = ''; }; i.src = `assets/imagenes/sin3d/${n}.webp`;
+  }, 160);
+
+  /* ---------- vigilante: si se toca algo y el 3D no vuelve a dibujar, está congelado: se quita y siguen las fotos ---------- */
+  // solo cuentan los cambios que obligan a dibujar: color, medida y coche (si ya se ha descargado)
+  let visto = '', desde = 0, iban = 0, ultima = 0;
+  setInterval(() => {
+    if (!R.lista || document.hidden || $('#escena').getBoundingClientRect().bottom < 60) { visto = ''; return; }
+    const c = [R.hay?.[R.coche] ? R.coche : '', R.color, R.a, R.p, R.r].join(), ya = Date.now(), previa = ultima; ultima = R.pintados;
+    if (c !== visto) { desde = visto ? ya : 0; visto = c; iban = previa; return; }
+    if (R.pintados !== iban) desde = 0;
+    if (desde && ya - desde > 1500) { desde = 0; R.lista = false; R.turno++; raiz.classList.remove('con-3d'); R.paso = 'congelado'; falla('el 3D no se mueve'); }
+  }, 200);
+
+  /* ---------- el 3D se carga cuando la página ya se ve ---------- */
+  // si falla, un segundo intento con lo mínimo; si tampoco, queda la imagen
+  const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); if (!R.lista) $('#escena').dataset.paso = R.paso || 'sin empezar'; };
+  const carga = () => import('./taller.js?v=6').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
+  // añadiendo ?movil al enlace sale en la esquina la versión y si se ve el 3D o las fotos (los clientes no lo ven)
+  if (/[?&]movil/.test(location.search)) { const m = document.createElement('p'); m.className = 'marca-version'; let roto = ''; addEventListener('error', e => { roto = ' · error: ' + e.message + ' (' + e.lineno + ')'; }); $('#escena').append(m); setInterval(() => { m.textContent = `Versión 6 · ${R.lista ? '3D · ' + (R.pintados || 0) : 'fotos · ' + (R.paso || 'cargando')}${roto}`; }, 300); }
+  // añadiendo ?prueba al enlace sale un cuadro que dice qué le pasa al 3D en ese móvil
+  if (/[?&]prueba/.test(location.search)) {
+    const q = document.createElement('pre'); q.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:#fff;color:#000;border:3px solid #000;font:14px/1.4 monospace;white-space:pre-wrap'; document.body.append(q);
+    addEventListener('error', e => falla(e.message)); addEventListener('unhandledrejection', e => falla(e.reason)); let n = 0, t = performance.now(), f = 0; (function c() { n++; const a = performance.now(); if (a - t > 1000) { f = Math.round(n * 1000 / (a - t)); n = 0; t = a; } requestAnimationFrame(c); })();
+    setInterval(() => { const c = $('#lienzo'), e = $('#escena').getBoundingClientRect(); q.textContent = `3D: ${R.lista ? 'SÍ' : 'NO'} · paso: ${R.paso || 'sin empezar'} · ${f} img/s\nfallo: ${R.fallo || 'ninguno'}\nescena ${Math.round(e.width)}x${Math.round(e.height)} · lienzo ${c.width}x${c.height} · pantalla ${innerWidth}x${innerHeight}\n${navigator.userAgent}`; }, 500);
+  }
+  if (document.readyState === 'complete') setTimeout(carga, 30); else addEventListener('load', () => setTimeout(carga, 30));
+
   /* ---------- desgaste ---------- */
   const mm = $('#mm'), es = n => n.toFixed(1).replace('.', ',').replace(',0', '');
   const gasta = () => {
@@ -91,7 +126,7 @@ const CONFIG = {
   const puntos = [...caja.children];
   const tema = b => { const n = +b.dataset.n; puntos.forEach((p, i) => p.classList.toggle('si', i < n)); $('#op-n').textContent = n; $('#op-t').textContent = b.dataset.t; $$('.temas button').forEach(x => x.setAttribute('aria-pressed', x === b)); };
   $$('.temas button').forEach(b => b.addEventListener('click', () => tema(b)));
-  new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); tema($('.temas button')); } }, { threshold: .25 }).observe(caja);
+  if (window.IntersectionObserver) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); tema($('.temas button')); } }, { threshold: .25 }).observe(caja);
 
   /* ---------- horario en hora de Madrid ---------- */
   const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'], hh = m => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`;
@@ -142,45 +177,12 @@ const CONFIG = {
 
   /* ---------- cookies: nada se carga sin permiso ---------- */
   const ck = $('#cookies'), lee = () => { try { return JSON.parse(localStorage.getItem(CONFIG.clave)); } catch { return null; } };
-  const mapa = () => { const b = $('#mapa'); if ($('iframe', b)) return; b.classList.add('con'); b.innerHTML = `<iframe title="Mapa: ${CONFIG.mapa}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(CONFIG.mapa)}&output=embed"></iframe>`; };
+  const mapa = () => { const b = $('#mapa'); if (!b || $('iframe', b)) return; b.classList.add('con'); b.innerHTML = `<iframe title="Mapa: ${CONFIG.mapa}" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=${encodeURIComponent(CONFIG.mapa)}&output=embed"></iframe>`; };
   const aplica = c => { if (c?.externos) mapa(); if (c?.analitica && CONFIG.ga4 && !window.gtag) { const s = document.createElement('script'); s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${CONFIG.ga4}`; document.head.append(s); window.dataLayer = []; window.gtag = function () { dataLayer.push(arguments); }; gtag('js', new Date()); gtag('config', CONFIG.ga4); } };
-  const guarda = c => { try { localStorage.setItem(CONFIG.clave, JSON.stringify({ ...c, fecha: new Date().toISOString() })); } catch { } ck.hidden = true; aplica(c); };
-  const previo = lee(); if (previo) aplica(previo); else if (CONFIG.ga4) ck.hidden = false;
-  let volver; $$('[data-cookies-open]').forEach(b => b.addEventListener('click', () => { const c = lee() || {}; $('#ck-externos').checked = !!c.externos; $('#ck-analitica').checked = !!c.analitica; ck.hidden = false; volver = b; $('button', ck).focus(); }));
-  ck.addEventListener('click', e => { const a = e.target.dataset.ck; if (!a) return; guarda(a === 'aceptar' ? { externos: true, analitica: true } : a === 'rechazar' ? { externos: false, analitica: false } : { externos: $('#ck-externos').checked, analitica: $('#ck-analitica').checked }); volver?.focus(); });
-  $('#cargar-mapa').addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
-
-  /* ---------- sin 3D (o mientras llega): fotos del mismo taller que cambian con el coche, el color, el dibujo y la avería ---------- */
-  const foto = $('#escena img'), COLORES = $$('[data-color]').map(b => b.dataset.color), paradas = $$('[data-parada]'), estrecho = matchMedia('(max-width: 899px)'); let sale = 'utilitario-0-coche';
-  setInterval(() => {
-    if (R.lista || document.hidden || !estrecho.matches) return;
-    const corte = $('#escena').getBoundingClientRect().bottom + 150; let p = 'inicio'; paradas.forEach(e => { if (e.getBoundingClientRect().top < corte) p = e.dataset.parada; });
-    const vista = p === 'desgaste' ? (R.mm <= 1.6 ? 'gastada' : R.mm < 4.2 ? 'media' : 'nueva') : p === 'averias' && !R.ok ? R.av : 'coche', n = `${R.coche}-${COLORES.indexOf(R.color)}-${vista}`;
-    if (n === sale) return; sale = n; const i = new Image(); i.onload = () => { if (sale === n) foto.src = i.src; }; i.onerror = () => { if (sale === n) sale = ''; }; i.src = `assets/imagenes/sin3d/${n}.webp`;
-  }, 160);
-
-  /* ---------- vigilante: si se toca algo y el 3D no vuelve a dibujar, está congelado: se quita y siguen las fotos ---------- */
-  // solo cuentan los cambios que obligan a dibujar: color, medida y coche (si ya se ha descargado)
-  let visto = '', desde = 0, iban = 0, ultima = 0;
-  setInterval(() => {
-    if (!R.lista || document.hidden || $('#escena').getBoundingClientRect().bottom < 60) { visto = ''; return; }
-    const c = [R.hay?.[R.coche] ? R.coche : '', R.color, R.a, R.p, R.r].join(), ya = Date.now(), previa = ultima; ultima = R.pintados;
-    if (c !== visto) { desde = visto ? ya : 0; visto = c; iban = previa; return; }
-    if (R.pintados !== iban) desde = 0;
-    if (desde && ya - desde > 1500) { desde = 0; R.lista = false; R.turno++; raiz.classList.remove('con-3d'); R.paso = 'congelado'; falla('el 3D no se mueve'); }
-  }, 200);
-
-  /* ---------- el 3D se carga cuando la página ya se ve ---------- */
-  // si falla, un segundo intento con lo mínimo; si tampoco, queda la imagen
-  const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); if (!R.lista) $('#escena').dataset.paso = R.paso || 'sin empezar'; };
-  const carga = () => import('./taller.js?v=5').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
-  // añadiendo ?movil al enlace sale en la esquina la versión y si se ve el 3D o las fotos (los clientes no lo ven)
-  if (/[?&]movil/.test(location.search)) { const m = document.createElement('p'); m.className = 'marca-version'; $('#escena').append(m); setInterval(() => { m.textContent = `Versión 5 · ${R.lista ? '3D · ' + (R.pintados || 0) : 'fotos · ' + (R.paso || 'cargando')}`; }, 300); }
-  // añadiendo ?prueba al enlace sale un cuadro que dice qué le pasa al 3D en ese móvil
-  if (/[?&]prueba/.test(location.search)) {
-    const q = document.createElement('pre'); q.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:#fff;color:#000;border:3px solid #000;font:14px/1.4 monospace;white-space:pre-wrap'; document.body.append(q);
-    addEventListener('error', e => falla(e.message)); addEventListener('unhandledrejection', e => falla(e.reason)); let n = 0, t = performance.now(), f = 0; (function c() { n++; const a = performance.now(); if (a - t > 1000) { f = Math.round(n * 1000 / (a - t)); n = 0; t = a; } requestAnimationFrame(c); })();
-    setInterval(() => { const c = $('#lienzo'), e = $('#escena').getBoundingClientRect(); q.textContent = `3D: ${R.lista ? 'SÍ' : 'NO'} · paso: ${R.paso || 'sin empezar'} · ${f} img/s\nfallo: ${R.fallo || 'ninguno'}\nescena ${Math.round(e.width)}x${Math.round(e.height)} · lienzo ${c.width}x${c.height} · pantalla ${innerWidth}x${innerHeight}\n${navigator.userAgent}`; }, 500);
-  }
-  if (document.readyState === 'complete') setTimeout(carga, 30); else addEventListener('load', () => setTimeout(carga, 30));
+  const guarda = c => { try { localStorage.setItem(CONFIG.clave, JSON.stringify({ ...c, fecha: new Date().toISOString() })); } catch { } if (ck) ck.hidden = true; aplica(c); };
+  // el botón se escucha ANTES de poner el mapa: al ponerlo, el botón desaparece
+  $('#cargar-mapa')?.addEventListener('click', () => guarda({ ...(lee() || {}), externos: true }));
+  const previo = lee(); if (previo) aplica(previo); else if (CONFIG.ga4 && ck) ck.hidden = false;
+  let volver; $$('[data-cookies-open]').forEach(b => b.addEventListener('click', () => { if (!ck) return; const c = lee() || {}; $('#ck-externos').checked = !!c.externos; $('#ck-analitica').checked = !!c.analitica; ck.hidden = false; volver = b; $('button', ck).focus(); }));
+  ck?.addEventListener('click', e => { const a = e.target.dataset.ck; if (!a) return; guarda(a === 'aceptar' ? { externos: true, analitica: true } : a === 'rechazar' ? { externos: false, analitica: false } : { externos: $('#ck-externos').checked, analitica: $('#ck-analitica').checked }); volver?.focus(); });
 })();
