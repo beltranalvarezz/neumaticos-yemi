@@ -7,26 +7,29 @@ permissions:
 jobs:
   iphone:
     runs-on: macos-26
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Arrancar el iPhone y Safari
+      - name: Encender el iPhone
+        timeout-minutes: 7
         run: |
-          python3 -m http.server 8000 > /dev/null 2>&1 &
           mkdir -p salida
-          xcrun simctl list devices available > salida/aparatos.txt
           ID=$(xcrun simctl list devices available | grep -E "iPhone 1[67] Pro \(" | tail -1 | grep -oE "[0-9A-F-]{36}")
-          echo "$ID" >> salida/aparatos.txt
+          echo "ID=$ID" >> $GITHUB_ENV
+          xcrun simctl list devices available | grep -B30 "$ID" | grep -E "^--|$ID" | tail -2 > salida/aparato.txt
           xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b | tail -1
-          sudo safaridriver --enable
-          safaridriver -p 4444 > salida/driver.txt 2>&1 &
-          sleep 5
       - name: Probar
-        run: node .github/iphone.mjs "http://localhost:8000/v3/?prueba" local
+        timeout-minutes: 4
+        run: |
+          node .github/servidor.mjs > /dev/null 2>&1 &
+          sleep 2
+          xcrun simctl openurl "$ID" "http://localhost:8000/v3/?prueba" || xcrun simctl openurl "$ID" "http://localhost:8000/v3/?prueba"
+          for i in $(seq 1 100); do grep -q "^FIN" salida/pagina.txt 2>/dev/null && break; sleep 2; done
+          xcrun simctl io "$ID" screenshot --type=jpeg salida/99-final.jpg || true
       - name: Guardar lo que se ha visto
         if: always()
         run: |
           mkdir -p /tmp/r && cp -r salida/. /tmp/r/ && cd /tmp/r && git init -q -b resultado-iphone
           git config user.name prueba && git config user.email prueba@users.noreply.github.com
-          git add . && git commit -qm "Resultado de la prueba en iPhone simulado"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" resultado-iphone
+          git add . && git commit -qm "Resultado: ${{ github.event.head_commit.message }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:resultado-${{ github.run_number }}
