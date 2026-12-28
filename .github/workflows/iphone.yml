@@ -23,7 +23,7 @@ jobs:
         run: |
           node .github/servidor.mjs > /dev/null 2>&1 &
           sleep 2
-          xcrun simctl openurl "$ID" "http://localhost:8000/v3/?prueba" || xcrun simctl openurl "$ID" "http://localhost:8000/v3/?prueba"
+          xcrun simctl openurl "$ID" "http://localhost:8000/v3/?movil=5" || xcrun simctl openurl "$ID" "http://localhost:8000/v3/?movil=5"
           for i in $(seq 1 100); do grep -q "^FIN" salida/pagina.txt 2>/dev/null && break; sleep 2; done
           xcrun simctl io "$ID" screenshot --type=jpeg salida/99-final.jpg || true
       - name: Guardar lo que se ha visto

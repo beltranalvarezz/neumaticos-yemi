@@ -30,8 +30,8 @@ export async function arranca(facil = false) {
   sigue(); est.paso = 'gráfica'; const rd = new WebGLRenderer({ canvas: cv, antialias: !flojo, powerPreference: facil ? 'default' : 'high-performance' }); est.paso = 'luces';
   rd.toneMapping = LinearToneMapping; rd.toneMappingExposure = .98; rd.outputColorSpace = SRGBColorSpace;
   /* nitidez: siempre la misma, parado o en marcha, para que el coche y las ruedas no se emborronen al bajar.
-   * Si el equipo no llega de ninguna manera, baja una vez y se queda ahí; nunca por debajo de la pantalla normal */
-  let factor = 1, puesta = 0; const tope = () => Math.max(1, (flojo ? 1 : Math.min(Math.max(devicePixelRatio || 1, 1), movil ? 2 : 1.75)) * factor);
+   * Si el equipo no llega de ninguna manera, baja una vez y se queda ahí; nunca hasta verse borroso */
+  let factor = 1, puesta = 0; const llena = () => flojo ? 1 : Math.min(Math.max(devicePixelRatio || 1, 1), movil ? 2 : 1.75), minima = () => Math.min(llena(), movil ? 1.6 : 1), tope = () => Math.max(minima(), llena() * factor);
   // cambia el tamaño del lienzo solo si hace falta: cambiarlo lo deja en blanco, y hay que dibujar justo después
   const ajusta = d => { const w = Math.floor(vw * d), h = Math.floor(vh * d); if (cv.width === w && cv.height === h) return; puesta = d; rd.setPixelRatio(d); rd.setSize(vw, vh, false); };
   // si el móvil corta el 3D (al cambiar de aplicación, por ejemplo), queda la imagen y se vuelve a montar
@@ -289,7 +289,7 @@ export async function arranca(facil = false) {
       parado += real; if (real < 60) { reposo.push(real); if (reposo.length > 20) { ritmo = mediana(reposo); reposo = []; } } tarde = []; return;
     }
     const seguido = parado === 0 && !sucio; parado = 0; sucio = false; ajusta(tope()); pinta3D();
-    if (seguido && ahora > gracia && real < 250) { tarde.push(real); if (tarde.length >= 40) { if (mediana(tarde) > Math.max(16.7, ritmo) * 1.9 && tope() > 1) { factor *= .8; gracia = ahora + 1500; } tarde = []; } }
+    if (seguido && ahora > gracia && real < 250) { tarde.push(real); if (tarde.length >= 40) { if (mediana(tarde) > Math.max(16.7, ritmo) * 1.9 && tope() > minima()) { factor *= .8; gracia = ahora + 1500; } tarde = []; } }
   }
   // foto del coche elegido para el formulario (solo con el taller fuera de la vista)
   function hazFoto(fin) {
