@@ -29,13 +29,14 @@ export async function arranca(facil = false) {
   const flojo = facil || (() => { if (matchMedia('(pointer: coarse)').matches && /iPhone|iPad|Android/i.test(navigator.userAgent)) return false; const g = document.createElement('canvas').getContext('webgl'); if (!g) throw new Error('sin 3D'); const x = g.getExtension('WEBGL_debug_renderer_info'), n = x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /basic render|swiftshader|llvmpipe|software/i.test(n); })();
   sigue(); est.paso = 'gráfica'; const rd = new WebGLRenderer({ canvas: cv, antialias: !flojo, powerPreference: facil ? 'default' : 'high-performance' }); est.paso = 'luces';
   rd.toneMapping = LinearToneMapping; rd.toneMappingExposure = .98; rd.outputColorSpace = SRGBColorSpace;
-  /* nitidez: parado se dibuja siempre a tope; en marcha, a tope también salvo que el equipo no llegue */
-  let factor = flojo ? .47 : 1, puesta = 0; const tope = () => flojo ? 1.5 : Math.min(Math.max(devicePixelRatio || 1, 1), movil ? 2 : 1.75), enMarcha = () => Math.max(flojo ? .55 : .9, tope() * factor);
+  /* nitidez: siempre la misma, parado o en marcha, para que el coche y las ruedas no se emborronen al bajar.
+   * Si el equipo no llega de ninguna manera, baja una vez y se queda ahí; nunca hasta verse borroso */
+  let factor = 1, puesta = 0; const llena = () => flojo ? 1 : Math.min(Math.max(devicePixelRatio || 1, 1), movil ? 2 : 1.75), minima = () => Math.min(llena(), movil ? 1.6 : 1), tope = () => Math.max(minima(), llena() * factor);
   // cambia el tamaño del lienzo solo si hace falta: cambiarlo lo deja en blanco, y hay que dibujar justo después
   const ajusta = d => { const w = Math.floor(vw * d), h = Math.floor(vh * d); if (cv.width === w && cv.height === h) return; puesta = d; rd.setPixelRatio(d); rd.setSize(vw, vh, false); };
   // si el móvil corta el 3D (al cambiar de aplicación, por ejemplo), queda la imagen y se vuelve a montar
   let vivo = true;
-  cv.addEventListener('webglcontextlost', () => { vivo = false; est.lista = false; document.documentElement.classList.remove('con-3d'); if (intentos++ > 2) return; const otra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', otra); const n = cv.cloneNode(); cv.replaceWith(n); arranca(intentos > 1).catch(() => { }); }; document.hidden ? document.addEventListener('visibilitychange', otra) : setTimeout(otra, 400); });
+  cv.addEventListener('webglcontextlost', () => { vivo = false; est.lista = false; document.documentElement.classList.remove('con-3d'); if (intentos++ > 2) { document.getElementById('escena').dataset.paso = 'cortado'; return; } const otra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', otra); const n = cv.cloneNode(); cv.replaceWith(n); arranca(intentos > 1).catch(() => { }); }; document.hidden ? document.addEventListener('visibilitychange', otra) : setTimeout(otra, 400); });
 
   const esc = new Scene(); esc.background = new Color('#E9EDF3');
   const cam = new PerspectiveCamera(24, 1, 2, 600);
@@ -154,7 +155,7 @@ export async function arranca(facil = false) {
   /* ---------- coche ---------- */
   const coche = new Group(), carro = new Group(); esc.add(coche); coche.add(carro); // coche: sitio y rumbo · carro: carrocería, que se balancea
   for (const r of ruedas) coche.add(r.eje);
-  const hechos = {}; let actual = null, tipo = '';
+  const hechos = est.hay = {}; let actual = null, tipo = '';
   const sombra = new Mesh(new PlaneGeometry(58, 30), new MeshBasicMaterial({ map: pinta(256, 128, x => { x.filter = 'blur(11px)'; x.fillStyle = 'rgba(10,16,28,.95)'; x.beginPath(); x.roundRect(40, 32, 176, 64, 24); x.fill(); }), transparent: true, depthWrite: false, opacity: .75, polygonOffset: true, polygonOffsetFactor: -4 })); sombra.rotation.x = -PI / 2; coche.add(sombra);
   const sombraR = new Mesh(new PlaneGeometry(7, 9), new MeshBasicMaterial({ map: sombra.material.map, transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -4 })); sombraR.rotation.x = -PI / 2; coche.add(sombraR); // la de la rueda, cuando sale
   // elevador de tijera
@@ -276,21 +277,19 @@ export async function arranca(facil = false) {
     return !igual;
   }
 
-  const pinta3D = () => { rd.render(esc, cam); };
+  const pinta3D = () => { rd.render(esc, cam); est.pintados = (est.pintados || 0) + 1; }; // web.js vigila esta cuenta: si no sube, el 3D se ha quedado congelado
   let parado = 0, tarde = [], ritmo = 16.7, reposo = [], gracia = 0;
   const mediana = l => [...l].sort((a, b) => a - b)[l.length >> 1];
   function cuadro(ahora) {
-    if (!vivo) return; requestAnimationFrame(cuadro); const real = ahora - antes, dt = Math.min(.05, Math.max(0, real / 1000)); antes = ahora; if (document.hidden) return;
+    if (!vivo || turno !== est.turno) return; requestAnimationFrame(cuadro); const real = ahora - antes, dt = Math.min(.05, Math.max(0, real / 1000)); antes = ahora; if (document.hidden) return;
     if (foto) { const f = foto; foto = null; hazFoto(f); }
     if (!aLaVista) return;
     const cambia = mueve(ahora, dt, scrollY) || sucio;
-    if (!cambia) { // parado: un último fotograma a toda nitidez, y a descansar
-      parado += real; if (real < 60) { reposo.push(real); if (reposo.length > 20) { ritmo = mediana(reposo); reposo = []; } } tarde = [];
-      if (parado > 130 && Math.abs(puesta - tope()) > .01) { ajusta(tope()); pinta3D(); } return;
+    if (!cambia) { // parado: a descansar
+      parado += real; if (real < 60) { reposo.push(real); if (reposo.length > 20) { ritmo = mediana(reposo); reposo = []; } } tarde = []; return;
     }
-    const seguido = parado === 0 && !sucio; parado = 0; sucio = false; ajusta(enMarcha()); pinta3D();
-    // si de verdad no llega (contando con el ritmo de esta pantalla), baja un poco la nitidez mientras se mueve
-    if (seguido && ahora > gracia && real < 250) { tarde.push(real); if (tarde.length >= 24) { if (mediana(tarde) > Math.max(16.7, ritmo) * 1.3 && enMarcha() > (flojo ? .55 : .9)) { factor *= .85; gracia = ahora + 500; } tarde = []; } }
+    const seguido = parado === 0 && !sucio; parado = 0; sucio = false; ajusta(tope()); pinta3D();
+    if (seguido && ahora > gracia && real < 250) { tarde.push(real); if (tarde.length >= 40) { if (mediana(tarde) > Math.max(16.7, ritmo) * 1.9 && tope() > minima()) { factor *= .8; gracia = ahora + 1500; } tarde = []; } }
   }
   // foto del coche elegido para el formulario (solo con el taller fuera de la vista)
   function hazFoto(fin) {

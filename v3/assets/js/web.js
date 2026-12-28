@@ -159,10 +159,23 @@ const CONFIG = {
     if (n === sale) return; sale = n; const i = new Image(); i.onload = () => { if (sale === n) foto.src = i.src; }; i.onerror = () => { if (sale === n) sale = ''; }; i.src = `assets/imagenes/sin3d/${n}.webp`;
   }, 160);
 
+  /* ---------- vigilante: si se toca algo y el 3D no vuelve a dibujar, está congelado: se quita y siguen las fotos ---------- */
+  // solo cuentan los cambios que obligan a dibujar: color, medida y coche (si ya se ha descargado)
+  let visto = '', desde = 0, iban = 0, ultima = 0;
+  setInterval(() => {
+    if (!R.lista || document.hidden || $('#escena').getBoundingClientRect().bottom < 60) { visto = ''; return; }
+    const c = [R.hay?.[R.coche] ? R.coche : '', R.color, R.a, R.p, R.r].join(), ya = Date.now(), previa = ultima; ultima = R.pintados;
+    if (c !== visto) { desde = visto ? ya : 0; visto = c; iban = previa; return; }
+    if (R.pintados !== iban) desde = 0;
+    if (desde && ya - desde > 1500) { desde = 0; R.lista = false; R.turno++; raiz.classList.remove('con-3d'); R.paso = 'congelado'; falla('el 3D no se mueve'); }
+  }, 200);
+
   /* ---------- el 3D se carga cuando la página ya se ve ---------- */
   // si falla, un segundo intento con lo mínimo; si tampoco, queda la imagen
   const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); if (!R.lista) $('#escena').dataset.paso = R.paso || 'sin empezar'; };
-  const carga = () => import('./taller.js?v=4').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
+  const carga = () => import('./taller.js?v=5').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
+  // añadiendo ?movil al enlace sale en la esquina la versión y si se ve el 3D o las fotos (los clientes no lo ven)
+  if (/[?&]movil/.test(location.search)) { const m = document.createElement('p'); m.className = 'marca-version'; $('#escena').append(m); setInterval(() => { m.textContent = `Versión 5 · ${R.lista ? '3D · ' + (R.pintados || 0) : 'fotos · ' + (R.paso || 'cargando')}`; }, 300); }
   // añadiendo ?prueba al enlace sale un cuadro que dice qué le pasa al 3D en ese móvil
   if (/[?&]prueba/.test(location.search)) {
     const q = document.createElement('pre'); q.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:#fff;color:#000;border:3px solid #000;font:14px/1.4 monospace;white-space:pre-wrap'; document.body.append(q);
