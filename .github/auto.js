@@ -1,4 +1,4 @@
-(() => {
+(() => { if (/aceptado/.test(location.search)) localStorage.setItem('yemi-consent-v1', JSON.stringify({ externos: true, analitica: true }));
   const E = [], w = ms => new Promise(r => setTimeout(r, ms)), T = (p, f, ms) => Promise.race([p, w(ms)]);
   const apunta = s => T(fetch('/apunta', { method: 'POST', body: s }).catch(() => { }), 0, 3000), foto = n => T(fetch('/foto?n=' + n).catch(() => { }), 0, 12000);
   addEventListener('error', e => { const s = 'ERROR ' + e.message + ' ' + e.filename + ':' + e.lineno + ':' + e.colno; E.push(s); apunta(s); }); addEventListener('unhandledrejection', e => { const s = 'PROMESA ' + (e.reason && e.reason.stack || e.reason); E.push(s); apunta(s); });
