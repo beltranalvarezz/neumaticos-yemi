@@ -44,10 +44,10 @@ h2{font-size:clamp(2.1rem,5.6vw,5.1rem)}
 /* ---------- el taller: la escena se queda y los pasos van pasando ---------- */
 .taller{position:relative}
 #escena{position:sticky;top:var(--cab);height:calc(var(--alto) - var(--cab));background:#E9EDF3;overflow:hidden;z-index:1}
-#escena img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#lienzo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;opacity:0;transition:opacity .35s}
-.con-3d #lienzo{opacity:1}
-#escena[data-paso]::after{content:"Fotos · " attr(data-paso);position:absolute;right:6px;bottom:4px;font-size:.7rem;line-height:1;color:var(--marino);background:rgba(255,255,255,.7);padding:3px 5px;border-radius:4px}.con-3d #escena::after{display:none}
+/* la foto va encima del 3D y se quita cuando el 3D ya se mueve: así el lienzo nunca está transparente (Safari no siempre lo refresca) */
+#escena img{position:absolute;inset:0;z-index:1;width:100%;height:100%;object-fit:cover;pointer-events:none}.con-3d #escena img{visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}
+#lienzo{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+#escena[data-paso]::after{content:"Fotos · " attr(data-paso);position:absolute;z-index:2;right:6px;bottom:4px;font-size:.7rem;line-height:1;color:var(--marino);background:rgba(255,255,255,.7);padding:3px 5px;border-radius:4px}.con-3d #escena::after{display:none}
 #lienzo.agarrada{cursor:grabbing}
 .pista{position:absolute;right:var(--lado);bottom:1.1rem;font-weight:700;background:#fff;border-radius:99px;padding:.4rem .9rem;pointer-events:none;opacity:0;transition:opacity .4s}.pista span:first-child{display:none}
 .con-3d .pista{opacity:1}.con-3d .pista.ya{opacity:0}
