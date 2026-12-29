@@ -56,6 +56,7 @@ h2{font-size:clamp(1.75rem,3.3vw,3.1rem)}
 .paso{min-height:calc(var(--alto) - var(--cab));display:flex;align-items:center;padding:2.4rem var(--lado);scroll-margin-top:var(--cab)}
 .hoja{pointer-events:auto;width:min(29rem,35vw)}
 .paso:not(.inicio){padding-bottom:5rem}
+.paso:not(:last-child){margin-bottom:calc(var(--alto)*.18)} /* más recorrido entre paradas: la escena pasa más despacio */
 .inicio .hoja{width:min(38rem,41vw)}
 .inicio h1{font-size:clamp(2.1rem,3.75vw,4.1rem);font-weight:300;line-height:1.1;letter-spacing:-.04em}
 .inicio .grande{margin:1.5rem 0 2.1rem;max-width:25rem;color:#D5D9DD}
@@ -233,7 +234,7 @@ h2{font-size:clamp(1.75rem,3.3vw,3.1rem)}
   .pista span:first-child{display:inline}.pista span:last-child{display:none}
   .pista{bottom:.5rem;right:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
   .recorrido{margin-top:0}
-  .paso{display:block;min-height:calc(var(--alto) - var(--cab) - var(--esc));padding:1.5rem var(--lado) 4rem!important;scroll-margin-top:calc(var(--cab) + var(--esc))}
+  .paso{display:block;min-height:calc(var(--alto) - var(--cab) - var(--esc));margin-bottom:0!important;padding:1.5rem var(--lado) 6rem!important;scroll-margin-top:calc(var(--cab) + var(--esc))}
   .hoja,.inicio .hoja{width:auto}
   .inicio h1{font-size:clamp(1.55rem,7.7vw,3.4rem)}
   .inicio .grande{margin:.8rem 0 1.3rem;max-width:none}

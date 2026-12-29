@@ -19,6 +19,8 @@ const respira = () => new Promise(r => setTimeout(r)); // deja sitio a la págin
 // espera a que la gráfica termine de prepararse, pero nunca más de la cuenta: hay móviles que no avisan
 const espera = (p, ms = 1500) => Promise.race([Promise.resolve(p).catch(() => { }), new Promise(r => setTimeout(r, ms))]);
 let intentos = 0;
+// parte del camino entre dos paradas en la que se mueve la cámara. Más MUEVE = la escena avanza más despacio al bajar
+const MUEVE = .8, QUIETO = (1 - MUEVE) / 2;
 
 // facil: segundo intento, con lo mínimo, para móviles que no pueden con el primero
 export async function arranca(facil = false) {
@@ -247,7 +249,7 @@ export async function arranca(facil = false) {
 
   function mueve(ahora, dt, y) {
     let i = 0; while (i < huecos.length - 2 && y > huecos[i + 1].c) i++;
-    const A = huecos[i], B = huecos[i + 1], t = suave(((y - A.c) / Math.max(1, B.c - A.c) - .2) / .6);
+    const A = huecos[i], B = huecos[i + 1], t = suave(((y - A.c) / Math.max(1, B.c - A.c) - QUIETO) / MUEVE);
     const parada = t < .5 ? A.id : B.id, cerca = Math.abs(t - .5) * 2, k = f => quieto || primero ? 1 : 1 - Math.exp(-dt * f); est.parada = parada;
     const va = (n, o, f) => { v[n] = Math.abs(o - v[n]) < .0006 ? o : mezcla(v[n], o, k(f)); };
 
@@ -258,12 +260,12 @@ export async function arranca(facil = false) {
     if (nueva !== clave) { const R0 = U.uR.value * v.sr, W0 = ancho * v.sw; construye(est.a, est.p, est.r); ancho = est.a; clave = nueva; v.sr = primero || quieto ? 1 : R0 / U.uR.value; v.sw = primero || quieto ? 1 : W0 / ancho; sucio = true; }
 
     const av = parada === 'averias' && cerca > .3 ? est.av : null, mal = av && !est.ok, a = POSE[A.id](), b = POSE[B.id]();
-    const baja = ahora - tScroll < 160, cambia = baja ? 30 : est.foco || av ? 5 : 7; for (const q of ['az', 'el', 'w', 'h']) va(q, mezcla(a[q], b[q], t), cambia);
+    const baja = ahora - tScroll < 160, cambia = baja ? 13 : est.foco || av ? 5 : 7; for (const q of ['az', 'el', 'w', 'h']) va(q, mezcla(a[q], b[q], t), cambia);
     va('gx', mezcla(a.t.x, b.t.x, t), cambia); va('gy', mezcla(a.t.y, b.t.y, t), cambia); va('gz', mezcla(a.t.z, b.t.z, t), cambia);
     va('sr', 1, 10); va('sw', 1, 10);
     va('flat', av === 'pinchazo' && mal ? 1 : 0, mal ? 2.2 : 6); va('clavo', av === 'pinchazo' && mal ? 1 : 0, mal ? 14 : 4.5); va('wob', av === 'vibra' && mal ? 1 : 0, 4); va('plomo', av === 'vibra' && est.ok ? 1 : 0, 6);
     va('desv', av === 'lado' && mal ? 1 : 0, 3); va('carril', av === 'lado' ? 1 : 0, 6); va('alto', av === 'otra' ? (est.ok ? 0 : 1) : av === 'vibra' ? .34 : 0, 2.6);
-    const enD = A.id === 'desgaste' ? 1 - t : B.id === 'desgaste' ? t : 0; va('saca', suave(enD * 1.25), baja ? 30 : 12); va('mm', mezcla(8, est.mm, suave(enD * 1.6)), baja ? 30 : 16);
+    const enD = A.id === 'desgaste' ? 1 - t : B.id === 'desgaste' ? t : 0; va('saca', suave(enD * 1.25), baja ? 14 : 12); va('mm', mezcla(8, est.mm, suave(enD * 1.6)), baja ? 18 : 16);
     va('mon', est.moneda ? suave((enD - .55) / .4) : 0, 7);
     const f = parada === 'coche' && cerca > .3 ? est.foco : null; va('hb', f === 'ancho' ? 1 : 0, 9); va('hl', f === 'perfil' ? 1 : 0, 9); va('hr', f === 'llanta' ? 1 : 0, 9); va('dir', f === 'ancho' ? .0 : parada === 'inicio' ? .3 : 0, 6);
     if (!arr) { gira += frena(vgira * dt); vgira *= Math.exp(-dt * 4); if (Math.abs(vgira) < .15) gira = mezcla(gira, 0, k(est.foco || parada !== 'inicio' ? 2.2 : .9)); if (Math.abs(gira) < .0005) gira = 0; }
@@ -308,8 +310,8 @@ export async function arranca(facil = false) {
   /* película (pelicula.js): sin tarjeta gráfica, mientras se baja se enseñan fotos ya hechas del recorrido, no el 3D */
   let peli = null, enPeli = false, tapado = false, tScroll = -1e9; const conPeli = () => { if (!peli && window.OffscreenCanvas && window.createImageBitmap && window.Worker) try { peli = Pelicula(marco); } catch { } }; if (flojo && !facil) conPeli();
   addEventListener('scroll', () => { tScroll = performance.now(); }, { passive: true });
-  const TOTAL = (huecos.length - 1) * PASOS + 1, donde = y => { let i = 0; while (i < huecos.length - 2 && y > huecos[i + 1].c) i++; const A = huecos[i], B = huecos[i + 1]; return i * PASOS + Math.round(Math.min(1, Math.max(0, ((y - A.c) / Math.max(1, B.c - A.c) - .2) / .6)) * PASOS); };
-  const alturaDe = n => { const i = Math.min(huecos.length - 2, Math.floor(n / PASOS)), A = huecos[i], B = huecos[i + 1]; return A.c + (.2 + .6 * (n - i * PASOS) / PASOS) * (B.c - A.c); };
+  const TOTAL = (huecos.length - 1) * PASOS + 1, donde = y => { let i = 0; while (i < huecos.length - 2 && y > huecos[i + 1].c) i++; const A = huecos[i], B = huecos[i + 1]; return i * PASOS + Math.round(Math.min(1, Math.max(0, ((y - A.c) / Math.max(1, B.c - A.c) - QUIETO) / MUEVE)) * PASOS); };
+  const alturaDe = n => { const i = Math.min(huecos.length - 2, Math.floor(n / PASOS)), A = huecos[i], B = huecos[i + 1]; return A.c + (QUIETO + MUEVE * (n - i * PASOS) / PASOS) * (B.c - A.c); };
   // cada foto depende solo de lo que se ve en ella: el desgaste a partir de su parada y la avería a partir de la suya
   const claveDe = n => [n, vw, vh, est.coche, est.color, est.a, est.p, est.r, n > 0 && n < PASOS * 2 ? est.mm + '' + est.moneda : '', n > PASOS * 2 ? est.av + est.ok : ''].join();
   // orden: primero las paradas, luego los medios, y así cada vez más fino
