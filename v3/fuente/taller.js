@@ -9,6 +9,7 @@ import {
 import { PI, TAU, HONDO, MM, REF, mezcla, suave, anillo, banda, rotula, lienzo as tLetra, montaLlanta, montaDisco, funde } from './rueda.js';
 import { traeCoche } from './coche.js';
 import { Horno, mHorno, M4, luzDe } from './horno.js';
+import { Pelicula, PASOS } from './pelicula.js';
 
 const AMA = new Color('#FFB400'), AZUL = '#1B4C9C', MARINO = '#15294F';
 const TEST0 = new Color('#7d5a06'), GOMA0 = new Color('#232324'), GOMA1 = new Color('#4b4b4b'), HONDO0 = new Color('#070707'), HONDO1 = new Color('#3f3f3f');
@@ -168,6 +169,8 @@ export async function arranca(facil = false) {
   const pide = id => pedidos[id] ||= traeCoche(id, matricula, calle, flojo).then(async c => { c.pintura.color.set(est.color); await espera(rd.compileAsync(c.grupo, cam, esc)); hechos[id] = c; }).catch(e => { est.fallo = 'coche ' + id + ': ' + e.message; delete pedidos[id]; });
   // sube el coche a la gráfica en un punto del lienzo, para que al elegirlo salga sin parón
   function calienta(id) { const c = hechos[id]; if (!c || c === actual || c.listo) return; c.listo = true; carro.add(c.grupo); c.grupo.traverse(o => { o.frustumCulled = false; }); rd.setScissorTest(true); rd.setScissor(0, 0, 1, 1); rd.render(esc, cam); rd.setScissorTest(false); carro.remove(c.grupo); c.grupo.traverse(o => { o.frustumCulled = true; }); pinta3D(); }
+  // dibuja una vez, en un punto, todo lo que saldrá más adelante (elevador, clavo, plomo, carretera…): así no hay parones la primera vez que aparece
+  function calientaTodo() { const era = []; esc.traverse(o => { era.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; }); rd.setScissorTest(true); rd.setScissor(0, 0, 1, 1); rd.render(esc, cam); rd.setScissorTest(false); for (const [o, a, b] of era) { o.visible = a; o.frustumCulled = b; } }
   function ponCoche(id) { if (actual) carro.remove(actual.grupo); actual = hechos[id]; carro.add(actual.grupo); tipo = id; }
   const guardadas = new Map(); // las últimas medidas, para no repetir trabajo
   function construye(a, p, r) {
@@ -211,10 +214,10 @@ export async function arranca(facil = false) {
   addEventListener('resize', mide); new ResizeObserver(mide).observe(document.body);
   let aLaVista = true; new IntersectionObserver(e => { aLaVista = e[e.length - 1].isIntersecting; if (aLaVista) sucio = true; }, { rootMargin: '150px' }).observe(marco);
 
-  // arrastrar: gira alrededor del coche
-  let arr = null, gira = 0, vgira = 0;
+  // arrastrar: gira alrededor del coche, por delante de la fachada. Nunca se mete en el edificio: al llegar al tope se va frenando
+  let arr = null, gira = 0, vgira = 0; const TOPE = [-1.05, 1.2], frena = d => { const az = v.az + gira, falta = d > 0 ? TOPE[1] - az : az - TOPE[0]; return falta <= 0 ? 0 : Math.sign(d) * Math.min(Math.abs(d) * Math.min(1, falta / .4), falta); };
   cv.addEventListener('pointerdown', e => { arr = { x: e.clientX, t: performance.now() }; cv.setPointerCapture(e.pointerId); cv.classList.add('agarrada'); });
-  cv.addEventListener('pointermove', e => { if (!arr) return; const d = -(e.clientX - arr.x) / Math.max(300, libre.w) * 3.2; gira += d; vgira = d / Math.max(8, performance.now() - arr.t) * 1000; arr = { x: e.clientX, t: performance.now() }; est.tocada = true; });
+  cv.addEventListener('pointermove', e => { if (!arr) return; const d = frena(-(e.clientX - arr.x) / Math.max(300, libre.w) * 3.2); gira += d; vgira = d / Math.max(8, performance.now() - arr.t) * 1000; arr = { x: e.clientX, t: performance.now() }; est.tocada = true; });
   const suelta = () => { arr = null; cv.classList.remove('agarrada'); }; cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
 
   const v = { az: 0, el: 0, w: 60, h: 40, x: 0, y: 0, z: 0, flat: 0, clavo: 0, wob: 0, plomo: 0, desv: 0, alto: 0, saca: 0, muestra: 0, carril: 0, hb: 0, hl: 0, hr: 0, mm: est.mm, sr: 1, sw: 1, luz: 0, bota: 0, gx: 0, gy: 0, gz: 0, dir: 0 };
@@ -233,14 +236,14 @@ export async function arranca(facil = false) {
     if (nueva !== clave) { const R0 = U.uR.value * v.sr, W0 = ancho * v.sw; construye(est.a, est.p, est.r); ancho = est.a; clave = nueva; v.sr = primero || quieto ? 1 : R0 / U.uR.value; v.sw = primero || quieto ? 1 : W0 / ancho; sucio = true; }
 
     const av = parada === 'averias' && cerca > .3 ? est.av : null, mal = av && !est.ok, a = POSE[A.id](), b = POSE[B.id]();
-    const cambia = est.foco || av ? 5 : 7; for (const q of ['az', 'el', 'w', 'h']) va(q, mezcla(a[q], b[q], t), cambia);
+    const baja = ahora - tScroll < 160, cambia = baja ? 30 : est.foco || av ? 5 : 7; for (const q of ['az', 'el', 'w', 'h']) va(q, mezcla(a[q], b[q], t), cambia);
     va('gx', mezcla(a.t.x, b.t.x, t), cambia); va('gy', mezcla(a.t.y, b.t.y, t), cambia); va('gz', mezcla(a.t.z, b.t.z, t), cambia);
     va('sr', 1, 10); va('sw', 1, 10);
     va('flat', av === 'pinchazo' && mal ? 1 : 0, mal ? 2.2 : 6); va('clavo', av === 'pinchazo' && mal ? 1 : 0, mal ? 14 : 4.5); va('wob', av === 'vibra' && mal ? 1 : 0, 4); va('plomo', av === 'vibra' && est.ok ? 1 : 0, 6);
     va('desv', av === 'lado' && mal ? 1 : 0, 3); va('carril', av === 'lado' ? 1 : 0, 6); va('alto', av === 'otra' ? (est.ok ? 0 : 1) : av === 'vibra' ? .34 : 0, 2.6);
-    const enD = A.id === 'desgaste' ? 1 - t : B.id === 'desgaste' ? t : 0; va('saca', suave(enD * 1.25), 12); va('mm', mezcla(8, est.mm, suave(enD * 1.6)), 16);
+    const enD = A.id === 'desgaste' ? 1 - t : B.id === 'desgaste' ? t : 0; va('saca', suave(enD * 1.25), baja ? 30 : 12); va('mm', mezcla(8, est.mm, suave(enD * 1.6)), baja ? 30 : 16);
     const f = parada === 'coche' && cerca > .3 ? est.foco : null; va('hb', f === 'ancho' ? 1 : 0, 9); va('hl', f === 'perfil' ? 1 : 0, 9); va('hr', f === 'llanta' ? 1 : 0, 9); va('dir', f === 'ancho' ? .0 : parada === 'inicio' ? .3 : 0, 6);
-    if (!arr) { gira += vgira * dt; vgira *= Math.exp(-dt * 4); if (Math.abs(vgira) < .15) gira = mezcla(gira, 0, k(est.foco || parada !== 'inicio' ? 2.2 : .9)); if (Math.abs(gira) < .0005) gira = 0; }
+    if (!arr) { gira += frena(vgira * dt); vgira *= Math.exp(-dt * 4); if (Math.abs(vgira) < .15) gira = mezcla(gira, 0, k(est.foco || parada !== 'inicio' ? 2.2 : .9)); if (Math.abs(gira) < .0005) gira = 0; }
     botev += (-bote * 190 - botev * 9) * dt; bote += botev * dt; if (Math.abs(bote) + Math.abs(botev) < .002) bote = botev = 0;
     va('luz', 0, 1.5);
 
@@ -267,7 +270,7 @@ export async function arranca(facil = false) {
     fachada.visible = v.carril < .98; carril.visible = v.carril > .02; carril.userData.as.material.opacity = v.carril; carril.userData.l.forEach(m => m.material.opacity = v.carril); carril.userData.t.offset.x = (pasa * .06) % 1;
 
     /* cámara */
-    const az = v.az + gira * (parada === 'desgaste' ? .15 : 1), asp = libre.w / vh, tan = Math.tan(cam.fov * PI / 360), dist = Math.max(v.h / 2 / tan, v.w / 2 / tan / asp);
+    const az = Math.min(TOPE[1], Math.max(TOPE[0], v.az + gira * (parada === 'desgaste' ? .15 : 1))), asp = libre.w / vh, tan = Math.tan(cam.fov * PI / 360), dist = Math.max(v.h / 2 / tan, v.w / 2 / tan / asp);
     cam.position.set(v.gx + Math.sin(az) * Math.cos(v.el) * dist, v.gy + Math.sin(v.el) * dist, v.gz + Math.cos(az) * Math.cos(v.el) * dist); cam.position.y = Math.max(.6, cam.position.y); cam.lookAt(v.gx, v.gy, v.gz);
     cam.near = Math.max(1, dist * .12); cam.aspect = vw / vh; cam.setViewOffset(vw, vh, -(libre.x + libre.w / 2 - vw / 2), 0, vw, vh);
     primero = false;
@@ -278,18 +281,39 @@ export async function arranca(facil = false) {
   }
 
   const pinta3D = () => { rd.render(esc, cam); est.pintados = (est.pintados || 0) + 1; }; // web.js vigila esta cuenta: si no sube, el 3D se ha quedado congelado
-  let parado = 0, tarde = [], ritmo = 16.7, reposo = [], gracia = 0;
+  /* película (pelicula.js): sin tarjeta gráfica, mientras se baja se enseñan fotos ya hechas del recorrido, no el 3D */
+  let peli = null, enPeli = false, tapado = false, tScroll = -1e9; const conPeli = () => { if (!peli && window.OffscreenCanvas && window.createImageBitmap && window.Worker) try { peli = Pelicula(marco); } catch { } }; if (flojo && !facil) conPeli();
+  addEventListener('scroll', () => { tScroll = performance.now(); }, { passive: true });
+  const TOTAL = (huecos.length - 1) * PASOS + 1, donde = y => { let i = 0; while (i < huecos.length - 2 && y > huecos[i + 1].c) i++; const A = huecos[i], B = huecos[i + 1]; return i * PASOS + Math.round(Math.min(1, Math.max(0, ((y - A.c) / Math.max(1, B.c - A.c) - .2) / .6)) * PASOS); };
+  const alturaDe = n => { const i = Math.min(huecos.length - 2, Math.floor(n / PASOS)), A = huecos[i], B = huecos[i + 1]; return A.c + (.2 + .6 * (n - i * PASOS) / PASOS) * (B.c - A.c); };
+  // cada foto depende solo de lo que se ve en ella: el desgaste a partir de su parada y la avería a partir de la suya
+  const claveDe = n => [n, vw, vh, est.coche, est.color, est.a, est.p, est.r, n > PASOS ? est.mm : '', n > PASOS * 2 ? est.av + est.ok : ''].join();
+  // orden: primero las paradas, luego los medios, y así cada vez más fino
+  const ORDEN = (() => { const o = [], ya = new Set(); for (let q = PASOS; q >= 1; q = q > 1 ? Math.floor(q / 2) : 0) for (let n = 0; n < TOTAL; n += q) if (!ya.has(n)) { ya.add(n); o.push(n); } return o; })();
+  function haceFoto() { // una foto por fotograma, solo con todo quieto
+    if (tipo !== est.coche || est.foco || !peli.libre()) return false; const n = ORDEN.find(q => !peli.tiene(claveDe(q))); if (n === undefined) return false;
+    if (!tapado) { pinta3D(); peli.tapa(cv); tapado = true; }
+    const copia = { ...v }, g = gira, a0 = ayer, p0 = est.parada; gira = 0; primero = true; mueve(performance.now(), 0, alturaDe(n)); rd.render(esc, cam); peli.mete(claveDe(n), cv); Object.assign(v, copia); gira = g; ayer = a0; est.parada = p0; primero = false; return true;
+  }
+  const destapa = () => { if (!tapado) return; tapado = false; mueve(performance.now(), 0, scrollY); pinta3D(); peli.quita(); };
+  let parado = 0, tarde = [], ritmo = 16.7, reposo = [], gracia = 0, clavePeli = '';
   const mediana = l => [...l].sort((a, b) => a - b)[l.length >> 1];
   function cuadro(ahora) {
     if (!vivo || turno !== est.turno) return; requestAnimationFrame(cuadro); const real = ahora - antes, dt = Math.min(.05, Math.max(0, real / 1000)); antes = ahora; if (document.hidden) return;
     if (foto) { const f = foto; foto = null; hazFoto(f); }
     if (!aLaVista) return;
+    if (peli) {
+      if (ahora - tScroll < 130 && !arr) { const n = donde(scrollY); est.parada = huecos[Math.round(n / PASOS)].id; peli.acerca(n, claveDe, TOTAL); if (peli.pon(n, claveDe, TOTAL)) tapado = false; enPeli = true; parado = 0; tarde = []; return; }
+      if (enPeli) { enPeli = false; tapado = false; gira = vgira = 0; primero = true; mueve(ahora, 0, scrollY); ajusta(tope()); pinta3D(); peli.quita(); return; }
+      if (tapado && (arr || sucio || est.foco || claveDe(TOTAL - 1) !== clavePeli)) destapa();
+    }
     const cambia = mueve(ahora, dt, scrollY) || sucio;
     if (!cambia) { // parado: a descansar
-      parado += real; if (real < 60) { reposo.push(real); if (reposo.length > 20) { ritmo = mediana(reposo); reposo = []; } } tarde = []; return;
+      parado += real; if (real < 60) { reposo.push(real); if (reposo.length > 20) { ritmo = mediana(reposo); reposo = []; } } tarde = [];
+      if (peli && parado > 350) { clavePeli = claveDe(TOTAL - 1); if (!haceFoto()) { destapa(); peli.acerca(donde(scrollY), claveDe, TOTAL); } } return;
     }
-    const seguido = parado === 0 && !sucio; parado = 0; sucio = false; ajusta(tope()); pinta3D();
-    if (seguido && ahora > gracia && real < 250) { tarde.push(real); if (tarde.length >= 40) { if (mediana(tarde) > Math.max(16.7, ritmo) * 1.9 && tope() > minima()) { factor *= .8; gracia = ahora + 1500; } tarde = []; } }
+    const seguido = parado === 0 && !sucio; parado = 0; sucio = false; ajusta(tope()); pinta3D(); if (tapado) { tapado = false; peli.quita(); }
+    if (seguido && ahora > gracia && real < 250) { tarde.push(real); if (tarde.length >= 40) { if (mediana(tarde) > Math.max(16.7, ritmo) * 1.9 ) { if (tope() > minima()) factor *= .8; else if (!movil) conPeli(); gracia = ahora + 1500; } tarde = []; } }
   }
   // foto del coche elegido para el formulario (solo con el taller fuera de la vista)
   function hazFoto(fin) {
@@ -303,10 +327,10 @@ export async function arranca(facil = false) {
   est.paso = 'coche'; await pide(est.coche); sigue(); if (!hechos[est.coche]) throw new Error('sin coche');
   mide(); mueve(performance.now(), 0, scrollY); mide(); await respira();
   est.paso = 'materiales'; await espera(rd.compileAsync(esc, cam));
-  await respira(); ajusta(tope()); pinta3D();
-  sigue(); document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { cam, esc, rd, flojo, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
+  await respira(); ajusta(tope()); calientaTodo(); await respira(); pinta3D();
+  sigue(); document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { cam, esc, rd, flojo, peli: () => peli && [ORDEN.filter(n => peli.tiene(claveDe(n))).length, TOTAL, enPeli, tapado], gira: () => v.az + gira, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
   requestAnimationFrame(cuadro);
   // los otros dos coches, uno a uno y solo cuando no se está moviendo nada
-  (async () => { const calma = async ms => { const f = performance.now() + 9000; do await new Promise(r => setTimeout(r, 200)); while (vivo && parado < ms && performance.now() < f); }; await new Promise(r => setTimeout(r, 1200)); for (const id of ['utilitario', 'suv', 'furgoneta']) { if (hechos[id]) continue; await calma(400); await pide(id); await calma(300); if (vivo) calienta(id); } })();
+  (async () => { const calma = async ms => { do await new Promise(r => setTimeout(r, 200)); while (vivo && turno === est.turno && (parado < ms || performance.now() - tScroll < ms || (peli && ORDEN.some(n => !peli.tiene(claveDe(n)))))); }; await new Promise(r => setTimeout(r, 1200)); for (const id of ['utilitario', 'suv', 'furgoneta']) { if (hechos[id]) continue; await calma(1500); if (!vivo || turno !== est.turno) return; await pide(id); await calma(500); if (vivo) calienta(id); } })();
   if (!quieto && scrollY < 80) setTimeout(() => { v.luz = 1; botev = -5; }, 450); // saluda: enciende las luces
 }

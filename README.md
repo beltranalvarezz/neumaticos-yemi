@@ -78,6 +78,8 @@ El cliente elige coche (turismo, SUV o furgoneta) delante de la fachada del tall
 | Fotos sin 3D | `v3/assets/imagenes/sin3d/<coche>-<color>-<vista>.webp`: 144 fotos de la propia escena para los móviles donde el 3D no arranca (3 coches × 6 colores × 8 vistas). Si cambia la escena, hay que rehacerlas. La etiqueta «Fotos · …» de la esquina dice en qué paso se quedó el 3D |
 | Probar en iPhone | Con `?movil` en el enlace sale en la esquina la versión y si se ve el 3D o las fotos (subir ese número en `web.js` al publicar). Para probar en un Safari de iPhone simulado: copiar `v3/` a la rama `prueba-iphone` y subirla; GitHub la abre, la toca, y deja las pantallas en la rama `resultado-<número>` |
 | Nitidez | Es la misma parado y bajando (`tope()` en `taller.js`), para que el coche y las ruedas no se emborronen. Si se toca algo y el 3D no se mueve, `web.js` lo quita y pone las fotos |
+| Fluidez | Antes de empezar se dibuja todo una vez (`calientaTodo()`), y los otros coches se cargan solo con la página quieta. En equipos sin tarjeta gráfica, `pelicula.js` guarda fotos del recorrido y al bajar cambia de foto en vez de dibujar el 3D |
+| Giro | Los topes están en `TOPE` (`taller.js`): la cámara no puede pasar por detrás de la fachada |
 | Los tres coches | `v3/assets/coches/*.glb`. Se preparan con Blender (`v3/fuente/coches/prepara.py`) y se comprimen con `comprime.mjs` |
 
 - **Créditos obligatorios:** los coches son modelos de Sketchfab con licencia CC BY 4.0, modificados. Los autores (Comrade1280, 1d_inc y memoov) están citados en `v3/legal/aviso-legal.html`. No quitar esa línea.
