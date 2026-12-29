@@ -15,7 +15,7 @@ const CONFIG = {
   const $ = (s, c = document) => c.querySelector(s), $$ = (s, c = document) => [...c.querySelectorAll(s)];
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // estado que comparten la página y el taller 3D (fuente/taller.js lo lee en cada fotograma)
-  const R = window.yemi = { a: 205, p: 55, r: 16, foco: null, mm: 6, av: 'pinchazo', ok: false, coche: 'utilitario', color: '#B7BBBF' };
+  const R = window.yemi = { a: 205, p: 55, r: 16, foco: null, mm: 6, moneda: true, av: 'pinchazo', ok: false, coche: 'utilitario', color: '#B7BBBF' };
 
   /* ---------- menú ---------- */
   const abre = $('.cab__abre'), raiz = document.documentElement;
@@ -58,17 +58,18 @@ const CONFIG = {
 
   /* ---------- tipo de coche y color ---------- */
   const TIPO = { utilitario: [205, 55, 16], suv: [225, 55, 17], furgoneta: [205, 65, 15] }; // medidas de ejemplo
-  $$('[data-coche]').forEach(b => b.addEventListener('click', () => { R.coche = b.dataset.coche; $$('[data-coche]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (!mia) { [R.a, R.p, R.r] = TIPO[R.coche]; R.foco = null; pinta(); } }));
-  $$('[data-color]').forEach(b => { b.style.setProperty('--c', b.dataset.color); b.addEventListener('click', () => { R.color = b.dataset.color; $$('[data-color]').forEach(x => x.setAttribute('aria-pressed', x === b)); }); });
+  $$('[data-coche]').forEach(b => b.addEventListener('click', () => { R.coche = b.dataset.coche; R.tocado = true; $$('[data-coche]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (!mia) { [R.a, R.p, R.r] = TIPO[R.coche]; R.foco = null; pinta(); } }));
+  $$('[data-color]').forEach(b => { b.style.setProperty('--c', b.dataset.color); b.addEventListener('click', () => { R.color = b.dataset.color; R.tocado = true; $$('[data-color]').forEach(x => x.setAttribute('aria-pressed', x === b)); }); });
 
   /* ===== EL COCHE: va antes que el resto (mapa, cookies, formulario) para que un fallo ahí no lo pare ===== */
   /* ---------- sin 3D (o mientras llega): fotos del mismo taller que cambian con el coche, el color, el dibujo y la avería ---------- */
-  const foto = $('#escena img'), COLORES = $$('[data-color]').map(b => b.dataset.color), paradas = $$('[data-parada]'), estrecho = matchMedia('(max-width: 899px)'); let sale = 'utilitario-0-coche';
+  const foto = $('#escena img'), COLORES = $$('[data-color]').map(b => b.dataset.color), paradas = $$('[data-parada]'), estrecho = matchMedia('(max-width: 899px)'); let sale = '';
   setInterval(() => {
-    if (R.lista || document.hidden || !estrecho.matches) return;
+    if (R.lista || document.hidden || !(R.fallo || R.tocado || R.pintados)) return; // hasta que se sabe que el 3D no arranca (o se toca algo), queda el taller a oscuras
+    if (!estrecho.matches) { if (R.fallo && sale !== 'grande') { sale = 'grande'; foto.src = 'assets/imagenes/taller.webp'; foto.previousElementSibling?.remove(); } return; }
     const corte = $('#escena').getBoundingClientRect().bottom + 150; let p = 'inicio'; paradas.forEach(e => { if (e.getBoundingClientRect().top < corte) p = e.dataset.parada; });
-    const vista = p === 'desgaste' ? (R.mm <= 1.6 ? 'gastada' : R.mm < 4.2 ? 'media' : 'nueva') : p === 'averias' && !R.ok ? R.av : 'coche', n = `${R.coche}-${COLORES.indexOf(R.color)}-${vista}`;
-    if (n === sale) return; sale = n; const i = new Image(); i.onload = () => { if (sale === n) foto.src = i.src; }; i.onerror = () => { if (sale === n) sale = ''; }; i.src = `assets/imagenes/sin3d/${n}.webp`;
+    const vista = p === 'desgaste' && R.moneda ? '' : p === 'desgaste' ? (R.mm <= 1.6 ? 'gastada' : R.mm < 4.2 ? 'media' : 'nueva') : p === 'averias' && !R.ok ? R.av : 'coche', n = vista ? `${R.coche}-${COLORES.indexOf(R.color)}-${vista}` : `moneda-${R.mm < 3 ? 'gastada' : 'nueva'}`;
+    if (n === sale) return; sale = n; const i = new Image(); i.onload = () => { if (sale === n) { foto.previousElementSibling?.remove(); foto.src = i.src; } }; i.onerror = () => { if (sale === n) sale = ''; }; i.src = `assets/imagenes/sin3d/${n}.webp`;
   }, 160);
 
   /* ---------- vigilante: si se toca algo y el 3D no vuelve a dibujar, está congelado: se quita y siguen las fotos ---------- */
@@ -85,9 +86,9 @@ const CONFIG = {
   /* ---------- el 3D se carga cuando la página ya se ve ---------- */
   // si falla, un segundo intento con lo mínimo; si tampoco, queda la imagen
   const falla = e => { R.fallo = (R.fallo ? R.fallo + ' | ' : '') + (e && e.message || e); if (!R.lista) $('#escena').dataset.paso = R.paso || 'sin empezar'; };
-  const carga = () => import('./taller.js?v=1').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
+  const carga = () => import('./taller.js?v=2').then(m => Promise.race([m.arranca(), new Promise((s, n) => setTimeout(() => R.lista ? s() : n(new Error('se queda en ' + R.paso)), 14000))]).catch(e => { falla(e); const c = $('#lienzo'); c.replaceWith(c.cloneNode()); return m.arranca(true); })).catch(falla);
   // añadiendo ?movil al enlace sale en la esquina la versión y si se ve el 3D o las fotos (los clientes no lo ven)
-  if (/[?&]movil/.test(location.search)) { const m = document.createElement('p'); m.className = 'marca-version'; let roto = ''; addEventListener('error', e => { roto = ' · error: ' + e.message + ' (' + e.lineno + ')'; }); $('#escena').append(m); setInterval(() => { m.textContent = `Sobria 1 · ${R.lista ? '3D · ' + (R.pintados || 0) : 'fotos · ' + (R.paso || 'cargando')}${roto}`; }, 300); }
+  if (/[?&]movil/.test(location.search)) { const m = document.createElement('p'); m.className = 'marca-version'; let roto = ''; addEventListener('error', e => { roto = ' · error: ' + e.message + ' (' + e.lineno + ')'; }); $('#escena').append(m); setInterval(() => { m.textContent = `Sobria 2 · ${R.lista ? '3D · ' + (R.pintados || 0) : 'fotos · ' + (R.paso || 'cargando')}${roto}`; }, 300); }
   // añadiendo ?prueba al enlace sale un cuadro que dice qué le pasa al 3D en ese móvil
   if (/[?&]prueba/.test(location.search)) {
     const q = document.createElement('pre'); q.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;margin:0;padding:10px;background:#fff;color:#000;border:3px solid #000;font:14px/1.4 monospace;white-space:pre-wrap'; document.body.append(q);
@@ -97,6 +98,8 @@ const CONFIG = {
   if (document.readyState === 'complete') setTimeout(carga, 30); else addEventListener('load', () => setTimeout(carga, 30));
 
   /* ---------- desgaste ---------- */
+  const NOTA = { moneda: 'Meta una moneda de 1 euro en el surco. El borde dorado mide unos 3 mm, lo mínimo que recomienda el RACE. Es una prueba orientativa: el límite legal lo marcan los testigos.', testigos: $('#mm-n').textContent };
+  let medido = false; // true cuando la persona ha movido la barra: entonces el dato va en el mensaje
   const mm = $('#mm'), es = n => n.toFixed(1).replace('.', ',').replace(',0', '');
   const gasta = () => {
     const n = R.mm = +mm.value, t = $('#mm-t'), p = $('#mm-p'); let a, b;
@@ -105,9 +108,12 @@ const CONFIG = {
     else if (n < 4.2) { a = 'Próximas a cambiar.'; b = `Con ${es(n)} mm les queda poco.`; }
     else if (n < 7) { a = 'En buen estado.'; b = `Con ${es(n)} mm de dibujo puede circular tranquilo.`; }
     else { a = 'Como nuevas.'; b = `Con ${es(n)} mm de dibujo no hace falta nada.`; }
+    if (R.moneda) b = (n < 3 ? 'Se ve todo el borde dorado. ' : 'La goma tapa el borde dorado. ') + b;
     if (t.textContent !== a) t.textContent = a; p.textContent = b; mm.setAttribute('aria-valuetext', `${es(n)} milímetros. ${a}`);
   };
-  mm.addEventListener('input', gasta); gasta();
+  mm.addEventListener('input', () => { medido = true; R.tocado = true; gasta(); });
+  const modo = m => { R.moneda = m === 'moneda'; $('#mm-n').textContent = NOTA[m]; $$('[data-modo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.modo === m)); gasta(); };
+  $$('[data-modo]').forEach(b => b.addEventListener('click', () => { R.tocado = true; modo(b.dataset.modo); })); modo('moneda');
 
   /* ---------- averías ---------- */
   const AV = {
@@ -169,7 +175,7 @@ const CONFIG = {
     const mal = ['nombre', 'telefono', 'privacidad'].map(n => f[n]).filter(el => !mira(el));
     if (mal.length) { msg.textContent = mal.map(el => FALTA[el.name]).join(' '); mal[0].focus(); return; }
     const m = f.motivo, cual = m.options[m.selectedIndex].text, r = m.value === 'ruedas', n = m.value === 'nose';
-    const texto = `Hola, soy ${f.nombre.value.trim()}.\nNecesito ${cual}` + (r ? `: ${f.ruedas.value} de medida ${f.medida.value.trim()}` : n ? `: ${f.ruedas.value}` : '') + '.' + (f.coche.value.trim() ? `\nTengo un ${f.coche.value.trim()}.` : '') + `\nMi teléfono es el ${f.telefono.value.trim()}.` + (f.mensaje.value.trim() ? `\n\n${f.mensaje.value.trim()}` : '');
+    const texto = `Hola, soy ${f.nombre.value.trim()}.\nNecesito ${cual}` + (r ? `: ${f.ruedas.value} de medida ${f.medida.value.trim()}` : n ? `: ${f.ruedas.value}` : '') + '.' + (f.coche.value.trim() ? `\nTengo un ${f.coche.value.trim()}.` : '') + `\nMi teléfono es el ${f.telefono.value.trim()}.` + (medido && (r || n) ? `\nA las que llevo les quedan unos ${es(R.mm)} mm de dibujo.` : '') + (f.mensaje.value.trim() ? `\n\n${f.mensaje.value.trim()}` : '');
     if (!CONFIG.whatsapp) { msg.textContent = `Llámenos al ${CONFIG.telefono} y le atendemos.`; return; }
     window.open(`https://wa.me/${CONFIG.whatsapp}?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
     msg.textContent = 'Se abre WhatsApp con el mensaje escrito. Solo falta darle a enviar.';

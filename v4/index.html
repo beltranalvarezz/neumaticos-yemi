@@ -12,9 +12,9 @@
   <link rel="apple-touch-icon" href="assets/imagenes/apple-touch-icon.png">
   <link rel="preload" href="assets/fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" as="image" href="assets/imagenes/taller-movil.webp" media="(max-width: 899px)" fetchpriority="high">
-  <link rel="preload" as="image" href="assets/imagenes/taller.webp" media="(min-width: 900px)" fetchpriority="high">
-  <link rel="stylesheet" href="assets/css/yemi.css?v=1">
+  <link rel="preload" as="image" href="assets/imagenes/taller-noche-movil.webp" media="(max-width: 899px)" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/imagenes/taller-noche.webp" media="(min-width: 900px)" fetchpriority="high">
+  <link rel="stylesheet" href="assets/css/yemi.css?v=2">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="es_ES">
   <meta property="og:site_name" content="Neumáticos Yemi">
@@ -55,8 +55,8 @@
 <header class="cab" id="cab">
   <a class="marca" href="#inicio" aria-label="Neumáticos Yemi, inicio">Neumáticos Yemi</a>
   <nav class="menu" id="menu" aria-label="Principal">
-      <a href="#medida">Su coche</a>
       <a href="#desgaste">Desgaste</a>
+      <a href="#medida">Su coche</a>
       <a href="#averias">Averías</a>
       <a href="#servicios">Servicios</a>
       <a href="#opiniones">Opiniones</a>
@@ -70,7 +70,7 @@
 <div class="taller">
   <!-- El coche en 3D. Se queda a la vista mientras pasan los cuatro primeros pasos -->
   <div id="escena">
-    <picture><source media="(min-width: 900px)" srcset="assets/imagenes/taller.webp"><img src="assets/imagenes/taller-movil.webp" alt="Un coche delante de Neumáticos Yemi" width="780" height="780"></picture>
+    <picture><source media="(min-width: 900px)" srcset="assets/imagenes/taller-noche.webp"><img src="assets/imagenes/taller-noche-movil.webp" alt="Un coche delante de Neumáticos Yemi" width="780" height="780"></picture>
     <canvas id="lienzo" aria-hidden="true"></canvas>
     <p class="pista" id="pista" aria-hidden="true">Puede girarlo con <span>el dedo</span><span>el ratón</span></p>
   </div>
@@ -78,16 +78,29 @@
   <div class="recorrido">
   <!-- ============ 1 · INICIO ============ -->
   <section class="paso inicio" id="inicio" data-parada="inicio"><div class="hoja">
-    <h1><span>Neumáticos</span> <span>y mecánica</span> <span>en Terrassa.</span></h1>
-    <p class="grande">Elija su coche, indique la medida y pida precio por WhatsApp.</p>
+    <h1>¿Cuánto les queda a sus neumáticos?</h1>
+    <p class="grande">Compruébelo aquí con una moneda de 1 euro. Taller de neumáticos y mecánica en Terrassa.</p>
     <div class="puertas">
-      <a class="btn" href="#medida">Cambiar neumáticos</a>
-      <a class="btn btn--linea" href="#averias">Tengo una avería</a>
+      <a class="btn" href="#desgaste">Comprobarlo</a>
+      <a class="btn btn--linea" href="#medida">Pedir precio</a>
     </div>
+    <p class="aval"><a href="#opiniones"><b>4,9</b> en Google, con 239 opiniones</a></p>
     <p class="estado" id="estado">De lunes a viernes, en Carrer de Mozart, 102</p>
   </div></section>
 
-  <!-- ============ 2 · TU COCHE Y TU MEDIDA ============ -->
+  <!-- ============ 2 · DESGASTE: el gancho ============ -->
+  <!-- Datos: mínimo legal 1,6 mm (Reglamento General de Vehículos); el RACE recomienda no bajar de 3 mm -->
+  <section class="paso desgaste" id="desgaste" data-parada="desgaste"><div class="hoja">
+    <h2>Estado de sus neumáticos</h2>
+    <div class="coches" role="group" aria-label="Cómo comprobarlo"><button type="button" data-modo="moneda" aria-pressed="true">Con una moneda</button><button type="button" data-modo="testigos" aria-pressed="false">Con los testigos</button></div>
+    <label class="grande" for="mm">Mueva la barra hasta que el dibujo se parezca al de su rueda.</label>
+    <div class="regla"><input type="range" id="mm" min="0.4" max="8" step="0.2" value="6"><span class="regla__marca" style="--p:.158" aria-hidden="true">1,6</span><span class="regla__marca" style="--p:.342" aria-hidden="true">3</span><span class="regla__marca" style="--p:1" aria-hidden="true">8 mm</span></div>
+    <div class="veredicto" aria-live="polite"><p class="veredicto__t" id="mm-t">En buen estado.</p><p id="mm-p">Con 6 mm de dibujo puede circular tranquilo.</p></div>
+    <p class="nota" id="mm-n">Las marcas rojas son los testigos de desgaste; en su rueda son negras. Cuando la goma llega a su altura, hay que cambiarla.</p>
+    <a class="btn" href="#medida">Buscar mi medida</a>
+  </div></section>
+
+  <!-- ============ 3 · SU COCHE Y SU MEDIDA ============ -->
   <section class="paso medida" id="medida" data-parada="coche"><div class="hoja">
     <h2>Su coche y su medida</h2>
     <div class="coches" role="group" aria-label="Tipo de coche"><button type="button" data-coche="utilitario" aria-pressed="true">Turismo</button><button type="button" data-coche="suv" aria-pressed="false">SUV</button><button type="button" data-coche="furgoneta" aria-pressed="false">Furgoneta</button></div>
@@ -104,17 +117,6 @@
     <div class="medidas" role="group" aria-label="Medidas de ejemplo"><button type="button" data-m="195/65/15">195/65 R15</button><button type="button" data-m="205/55/16">205/55 R16</button><button type="button" data-m="225/45/17">225/45 R17</button><button type="button" data-m="225/40/18">225/40 R18</button></div>
     <a class="btn js-pedir" data-motivo="ruedas" href="#pedir"><span>Pedir precio de <b class="js-medida">205/55 R16</b></span></a>
     <p class="aparte"><a class="js-pedir" data-motivo="nose" href="#pedir">No conozco mi medida</a></p>
-  </div></section>
-
-  <!-- ============ 3 · DESGASTE ============ -->
-  <!-- Datos: mínimo legal 1,6 mm (Reglamento General de Vehículos); el RACE recomienda no bajar de 3 mm -->
-  <section class="paso desgaste" id="desgaste" data-parada="desgaste"><div class="hoja">
-    <h2>Estado de sus neumáticos</h2>
-    <label class="grande" for="mm">Mueva la barra hasta que el dibujo se parezca al de su rueda.</label>
-    <div class="regla"><input type="range" id="mm" min="0.4" max="8" step="0.2" value="6"><span class="regla__marca" style="--p:.158" aria-hidden="true">1,6</span><span class="regla__marca" style="--p:.342" aria-hidden="true">3</span><span class="regla__marca" style="--p:1" aria-hidden="true">8 mm</span></div>
-    <div class="veredicto" aria-live="polite"><p class="veredicto__t" id="mm-t">En buen estado.</p><p id="mm-p">Con 6 mm de dibujo puede circular tranquilo.</p></div>
-    <p class="nota">Las marcas rojas son los testigos de desgaste; en su rueda son negras. Cuando la goma llega a su altura, hay que cambiarla.</p>
-    <a class="btn js-pedir" data-motivo="ruedas" href="#pedir">Pedir precio de neumáticos</a>
   </div></section>
 
   <!-- ============ 4 · AVERÍAS ============ -->
@@ -260,6 +262,6 @@
   <div class="puertas"><button class="btn btn--peq" type="button" data-ck="rechazar">Rechazar</button><button class="btn btn--peq" type="button" data-ck="aceptar">Aceptar todo</button><button class="btn btn--linea btn--peq" type="button" data-ck="guardar">Guardar</button></div>
 </div>
 
-<script src="assets/js/web.js?v=1" defer></script>
+<script src="assets/js/web.js?v=2" defer></script>
 </body>
 </html>

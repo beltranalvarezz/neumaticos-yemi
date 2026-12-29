@@ -96,6 +96,8 @@ Mismo recorrido y mismas interacciones que `v3/`, con otra imagen: el taller al 
 | Colores de la página | `v4/assets/css/yemi.css`, bloque `:root`. El rojo (`--senal`) solo marca desgaste, avería y hora actual |
 | Luz de la escena | `v4/fuente/horno.js`: `FRIO` es la calle y `CALIDO` el interior del taller. Apliques, charco de luz y rótulo, en `v4/fuente/taller.js` |
 | Compilar | `sh v4/fuente/genera.sh <carpeta con node_modules de three y esbuild>`, y subir `?v=` en `v4/index.html` y `v4/assets/js/web.js` |
+| El gancho | Portada con pregunta y, al bajar, la prueba de la moneda de 1 euro (`moneda` en `v4/fuente/taller.js`, a la misma escala que el dibujo). El borde dorado mide unos 3 mm y el RACE recomienda no bajar de 3 mm (race.es/multa-ruedas-gastadas). Fesvial avisa de que no sirve para medir el límite legal de 1,6 mm (autofacil.es), por eso la web dice que es orientativa. Si el cliente mueve la barra, el dato va en el WhatsApp |
+| Luces al entrar | `alumbra()` en `v4/fuente/taller.js`. La primera imagen es el taller a oscuras (`taller-noche*.webp`); si no hay 3D, se cambia por la encendida |
 | Fotos sin 3D | Mismos nombres que en `v3/`, hechas con esta escena. Colores: plata, blanco, grafito, negro, burdeos y azul noche |
 
 - WhatsApp, horario y datos por confirmar: los mismos que en `v3/`. Si se cambian, cambiarlos en las dos.

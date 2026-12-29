@@ -58,9 +58,9 @@ h2{font-size:clamp(1.75rem,3.3vw,3.1rem)}
 .paso:not(.inicio){padding-bottom:5rem}
 .inicio .hoja{width:min(38rem,41vw)}
 .inicio h1{font-size:clamp(2.1rem,3.75vw,4.1rem);font-weight:300;line-height:1.1;letter-spacing:-.04em}
-.inicio h1 span{display:block}
 .inicio .grande{margin:1.5rem 0 2.1rem;max-width:25rem;color:#D5D9DD}
-.estado{margin-top:1.5rem;color:var(--humo)}
+.aval{margin-top:1.9rem}.aval a{text-decoration-color:#7C848C}.aval b{font-weight:600}
+.estado{margin-top:.35rem;color:var(--humo)}
 .paso h2{font-size:clamp(1.6rem,2.25vw,2.35rem);margin-bottom:1.5rem}
 
 /* elegir: pestañas con raya, no cajas */
@@ -99,10 +99,10 @@ h2{font-size:clamp(1.75rem,3.3vw,3.1rem)}
 .regla input::-moz-range-thumb{width:44px;height:44px;border:0;border-radius:0;background:linear-gradient(#fff,#fff) center/6px 34px no-repeat}
 .regla__marca{position:absolute;bottom:.5rem;left:calc(22px + (100% - 44px)*var(--p));transform:translateX(-50%);white-space:nowrap;color:var(--humo);font-size:1rem}
 .regla__marca:last-child{transform:translateX(-78%)}
-.veredicto{min-height:6.6rem}
+.veredicto{min-height:7.4rem}
 .veredicto__t{font:300 clamp(1.25rem,1.7vw,1.7rem)/1.2 var(--tit);letter-spacing:-.03em;margin-bottom:.5rem}
-.nota{margin:.6rem 0 1.7rem;color:var(--humo)}
-.desgaste label{display:block;color:#D5D9DD}
+.nota{margin:.6rem 0 1.7rem;min-height:6.4em;color:var(--humo)}
+.desgaste label{display:block;color:#D5D9DD}.desgaste .coches{margin-bottom:1.3rem}
 
 /* averías */
 .averias__lista{display:grid;margin-bottom:1.7rem;border-top:1px solid var(--raya)}
@@ -238,7 +238,7 @@ h2{font-size:clamp(1.75rem,3.3vw,3.1rem)}
   .inicio h1{font-size:clamp(1.55rem,7.7vw,3.4rem)}
   .inicio .grande{margin:.8rem 0 1.3rem;max-width:none}
   .inicio .puertas{flex-wrap:nowrap;gap:.6rem}.inicio .btn{padding-inline:.5rem;flex:1 1 0}
-  .estado{margin-top:1.1rem}
+  .aval{margin-top:1.1rem}.estado{margin-top:.2rem}
   .paso h2{font-size:clamp(1.4rem,6.2vw,2.2rem);margin-bottom:1rem}
   .num__v{font-size:clamp(1.75rem,8.6vw,3.2rem)}
   .numeros{gap:.4rem}.medida .btn,.desgaste .btn{width:100%}.averias .puertas .btn{flex:1 1 9rem}

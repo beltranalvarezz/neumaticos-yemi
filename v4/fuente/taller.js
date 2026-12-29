@@ -74,7 +74,7 @@ export async function arranca(facil = false) {
 
   /* ---------- la fachada, con los colores de la de verdad ---------- */
   // No se mueve: su luz va ya calculada en los vértices (horno.js) y se dibuja de una vez.
-  const fachada = new Group(), H0 = new Horno(), HR = new Horno(); esc.add(fachada);
+  const fachada = new Group(), H0 = new Horno(), HR = new Horno(), HI = new Horno(); esc.add(fachada); // HI: lo de dentro, que se enciende aparte
   const Z = -19, AN = 41, AL = 25, PARED = '#85888c', INT = '#e9e6e0'; // AN × AL: hueco de la puerta
   const caja = (w, h, d, x, y, z, color, op, H = H0) => H.mete(new BoxGeometry(w, h, d), M4(x, y, z), color, op);
   const mAma = mate('#c3c7cb', { roughness: .5, metalness: .4 }), mZoc = mate('#4a4f56'), nave = { sol: .35, nave: 1 }, fondo = { sol: .5, nave: .82 };
@@ -83,12 +83,12 @@ export async function arranca(facil = false) {
   for (const l of [-1, 1]) { for (const y of [12.6, 25.2, 41, 57]) caja(130, .14, .06, l * (AN / 2 + 65), y, Z + .03, '#3a3c3f'); for (let k = 0; k < 5; k++) caja(.14, 90, .06, l * (AN / 2 + 21 + k * 24), 45, Z + .03, '#3a3c3f'); caja(130, 1.1, .5, l * (AN / 2 + 65), .4, Z + .2, TINTA); }
   caja(AN, .14, .06, 0, 41, Z + .03, '#3a3c3f'); caja(AN, .14, .06, 0, 57, Z + .03, '#3a3c3f');
   // interior: las lámparas están encendidas
-  caja(AN + 24, .4, 43, 0, -.1, Z - 23, '#8c8d8d', nave); caja(AN + 24, 36, .6, 0, 18, Z - 40, INT, fondo);
-  caja(.6, 34, 40, -AN / 2 - 7, 17, Z - 24, INT, fondo); caja(.6, 34, 40, AN / 2 + 7, 17, Z - 24, INT, fondo); caja(AN + 24, .6, 36, 0, 31, Z - 23, '#c9c7c2', fondo);
-  for (const x of [-12, 0, 12]) caja(.9, .4, 27, x, 28.5, Z - 23, '#ffffff', { env: 3, nave: 2 });
+  caja(AN + 24, .4, 43, 0, -.1, Z - 23, '#8c8d8d', nave, HI); caja(AN + 24, 36, .6, 0, 18, Z - 40, INT, fondo, HI);
+  caja(.6, 34, 40, -AN / 2 - 7, 17, Z - 24, INT, fondo, HI); caja(.6, 34, 40, AN / 2 + 7, 17, Z - 24, INT, fondo, HI); caja(AN + 24, .6, 36, 0, 31, Z - 23, '#c9c7c2', fondo, HI);
+  for (const x of [-12, 0, 12]) caja(.9, .4, 27, x, 28.5, Z - 23, '#ffffff', { env: 3, nave: 2 }, HI);
   { // estanterías llenas de ruedas
-    const geo = new TorusGeometry(2.35, .92, 7, 17), op = { sol: .7, env: .9, brillo: .06, nave: .62 }, uno = V(1, 1, 1), pon = (x, y, z, a, b, c) => H0.mete(geo, new Matrix4().compose(V(x, y, z), new Quaternion().setFromEuler(new Euler(a, b, c)), uno), '#1c1d1f', op);
-    for (let f = 0; f < 3; f++) { for (let k = 0; k < 17; k++) pon(-25 + k * 3.1, 5.2 + f * 7.4, Z - 36.5, 0, PI / 2 - .32, 0); caja(54, .3, 3, 0, 1.9 + f * 7.4, Z - 36.5, '#4a4d51', fondo); }
+    const geo = new TorusGeometry(2.35, .92, 7, 17), op = { sol: .7, env: .9, brillo: .06, nave: .62 }, uno = V(1, 1, 1), pon = (x, y, z, a, b, c) => HI.mete(geo, new Matrix4().compose(V(x, y, z), new Quaternion().setFromEuler(new Euler(a, b, c)), uno), '#1c1d1f', op);
+    for (let f = 0; f < 3; f++) { for (let k = 0; k < 17; k++) pon(-25 + k * 3.1, 5.2 + f * 7.4, Z - 36.5, 0, PI / 2 - .32, 0); caja(54, .3, 3, 0, 1.9 + f * 7.4, Z - 36.5, '#4a4d51', fondo, HI); }
   }
   // marco de acero, persiana recogida, acera
   caja(1.3, AL + 1.3, 2, -AN / 2 - .65, (AL + 1.3) / 2, Z + .5, ACERO); caja(1.3, AL + 1.3, 2, AN / 2 + .65, (AL + 1.3) / 2, Z + .5, ACERO); caja(AN, 1.3, 2, 0, AL + .65, Z + .5, ACERO, { sol: .55 });
@@ -101,13 +101,13 @@ export async function arranca(facil = false) {
   plano(60, .34, 0, -.77, 13.5, '#e6e8ea', {}, HR); plano(.34, 24, -29.6, -.77, 2, '#e6e8ea', {}, HR); plano(.34, 24, 29.6, -.77, 2, '#e6e8ea', {}, HR);
   const HS = new Horno(); plano(420, 260, 0, -.8, 80, '#6d7177', { env: .35 }, HS);
   const fijo = (H, orden, m = mHorno, padre = fachada) => { const q = new Mesh(H.saca(), m); q.renderOrder = orden; q.frustumCulled = false; q.matrixAutoUpdate = false; padre.add(q); return q; };
-  fijo(H0, 1); fijo(HS, 1, mHorno, esc); { const m = mHorno.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -2; fijo(HR, 2, m); } // se dibujan después del coche: lo que tapa ya no se pinta
+  fijo(H0, 1); const mNave = mHorno.clone(); fijo(HI, 1, mNave); fijo(HS, 1, mHorno, esc); { const m = mHorno.clone(); m.polygonOffset = true; m.polygonOffsetFactor = -2; fijo(HR, 2, m); } // se dibujan después del coche: lo que tapa ya no se pinta
   // luz que se derrama: la del taller sobre el suelo y la de los apliques por el muro. Son dos dibujos que se suman a lo de debajo
   const suma = (w, h, map, color) => { const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -3 })); m.renderOrder = 2; fachada.add(m); return m; };
   const charco = pinta(256, 256, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.filter = 'blur(20px)'; const g = x.createLinearGradient(0, 20, 0, 240); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#8a8a8a'); g.addColorStop(1, '#000'); x.fillStyle = g; x.beginPath(); x.moveTo(74, 34); x.lineTo(182, 34); x.lineTo(226, 236); x.lineTo(30, 236); x.fill(); });
-  { const m = suma(98, 62, charco, new Color(.50, .43, .33)); m.rotation.x = -PI / 2; m.position.set(0, .02, Z + 23); m.material.depthTest = true; const m2 = m; m2.position.y = -.74; }
+  const luzSuelo = suma(98, 62, charco, new Color(.50, .43, .33)); luzSuelo.rotation.x = -PI / 2; luzSuelo.position.set(0, -.74, Z + 23);
   const haz = pinta(256, 512, (x, w, h) => { x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'lighter'; for (const s of [-1, 1]) { const g = x.createRadialGradient(128, 256 + s * 14, 2, 128, 256 + s * 74, 176); g.addColorStop(0, '#ffffff'); g.addColorStop(.18, '#8d8d8d'); g.addColorStop(.5, '#2c2c2c'); g.addColorStop(1, '#000'); x.fillStyle = g; x.beginPath(); x.moveTo(120, 256 + s * 12); x.lineTo(136, 256 + s * 12); x.lineTo(250, 256 + s * 256); x.lineTo(6, 256 + s * 256); x.fill(); } const d = x.getImageData(0, 0, w, h); x.globalCompositeOperation = 'source-over'; const c2 = document.createElement('canvas'); c2.width = w; c2.height = h; c2.getContext('2d').putImageData(d, 0, 0); x.filter = 'blur(9px)'; x.drawImage(c2, 0, 0); });
-  for (const l of [-1, 1]) suma(23, 44, haz, new Color(.62, .54, .42)).position.set(l * LAMP, 21, Z + .16);
+  const haces = [-1, 1].map(l => { const m = suma(23, 44, haz, new Color(.62, .54, .42)); m.position.set(l * LAMP, 21, Z + .16); return m; });
   await respira();
   // rótulo y panel de servicios: cambian de sitio entre móvil y ordenador
   const cartel = (w, h, t, luz) => { const c = luzDe(new Color('#fff'), V(0, 0, 1)); const m = new Mesh(new PlaneGeometry(w, h), new MeshBasicMaterial({ map: t, color: new Color(...c.map(x => x + luz)) })); m.renderOrder = 1; return m; };
@@ -120,6 +120,12 @@ export async function arranca(facil = false) {
     }
     for (const n in rotulos) rotulos[n].visible = n === k; panel.position.set(-(AN / 2 + 9.6), 10.6, Z + .5);
   }; rotulo();
+  /* las luces: e va de 0 (cerrado, de noche) a 1 (todo encendido). Primero la nave, luego los apliques y al final el rótulo */
+  let enc = 1; const tramo = (e, a, b) => suave((e - a) / (b - a));
+  const alumbra = e => {
+    enc = e; const dentro = tramo(e, .22, .34) * (e > .37 && e < .42 ? .25 : 1), ap = tramo(e, .5, .68), ro = tramo(e, .66, 1), ex = mezcla(.26, .98, tramo(e, .22, .8)), k = .98 / ex; rd.toneMappingExposure = ex;
+    mNave.color.setScalar(mezcla(.05, 1, dentro) * k); luzSuelo.material.color.setRGB(.50, .43, .33).multiplyScalar(dentro * k); for (const h of haces) h.material.color.setRGB(.62, .54, .42).multiplyScalar(ap * k); for (const n in rotulos) rotulos[n].material.opacity = mezcla(.06, 1, ro);
+  };
   const carril = (() => { const t = pinta(256, 8, x => { x.fillStyle = '#fff'; x.fillRect(0, 0, 140, 8); }); t.wrapS = RepeatWrapping; t.repeat.x = 14; const g = new Group(); for (const z of [-16, 16]) { const m = new Mesh(new PlaneGeometry(300, .9), new MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(0, -.74, z); m.renderOrder = 2; g.add(m); } const as = new Mesh(new PlaneGeometry(420, 300), new MeshBasicMaterial({ color: new Color(...luzDe(new Color('#6d7177'), V(0, 1, 0), { env: .35 })), transparent: true })); as.rotation.x = -PI / 2; as.position.y = -.76; g.add(as); g.userData = { t, as, l: g.children.slice(0, 2) }; esc.add(g); return g; })();
 
   /* ---------- goma: comparte la deformación de rueda pinchada ---------- */
@@ -151,16 +157,23 @@ export async function arranca(facil = false) {
   const vacio = () => new BufferGeometry();
   const G = { taco: vacio(), ligera: vacio(), fondo: vacio(), ladoA: vacio(), ladoB: vacio(), test: vacio() }, piezas = [];
   let llanta0 = new Group(), disco0 = new Group(); montaLlanta(llanta0, { mLlanta, mFondoLl, mNegro }); montaDisco(disco0, { mDisco, mFondoLl, mNegro, mAcero }); llanta0 = funde(llanta0); disco0 = funde(disco0); await respira();
-  const haceRueda = (J, buena) => {
+  let testigos; const haceRueda = (J, buena) => {
     const eje = new Group(), dir = new Group(), centro = disco0.clone(), quita = new Group(), desvio = new Group(), giro = new Group(), llanta = llanta0.clone();
     eje.add(dir); dir.add(centro, quita); quita.add(desvio); desvio.add(giro); giro.add(llanta);
-    for (const [n, m] of [[buena ? 'taco' : 'ligera', J.taco], ['fondo', J.fondo], ['ladoA', J.lado], ['ladoB', J.lado], ['test', J.test]]) { if (n === 'test' && !buena) continue; const q = new Mesh(G[n], m); q.frustumCulled = false; giro.add(q); piezas.push([q, n]); }
+    for (const [n, m] of [[buena ? 'taco' : 'ligera', J.taco], ['fondo', J.fondo], ['ladoA', J.lado], ['ladoB', J.lado], ['test', J.test]]) { if (n === 'test' && !buena) continue; const q = new Mesh(G[n], m); if (n === 'test') testigos = q; q.frustumCulled = false; giro.add(q); piezas.push([q, n]); }
     return { eje, dir, centro, quita, desvio, giro, llanta, buena };
   };
   const ruedas = [haceRueda(J1, true), haceRueda(J0), haceRueda(J0), haceRueda(J0)]; // delantera derecha (la que se ve), trasera derecha, delantera izquierda, trasera izquierda
   const R1 = ruedas[0];
   const plomo = new Mesh(new BoxGeometry(.42, .15, .12), new MeshStandardMaterial({ color: AMA, roughness: .4 })); R1.llanta.add(plomo);
   const clavo = new Group(); { const v = new Mesh(new CylinderGeometry(.045, .045, .7, 12), mAcero); v.position.y = -.08; const h = new Mesh(new CylinderGeometry(.2, .2, .07, 24), new MeshStandardMaterial({ color: AMA, roughness: .35, metalness: .3 })); h.position.y = .27; clavo.add(v, h); R1.giro.add(clavo); }
+
+  /* moneda de 1 euro metida en un surco, a la misma escala que el dibujo de la rueda (MM). El borde dorado mide unos 3 mm */
+  const RM = 11.625 * MM, moneda = (() => {
+    const cara = pinta(512, 512, x => { const c = 256; x.fillStyle = '#E0B458'; x.fillRect(0, 0, 512, 512); x.lineWidth = 7; x.strokeStyle = '#F4D58E'; x.beginPath(); x.arc(c, c, 249, 0, 7); x.stroke(); const ri = 256 * (1 - 3 / 11.625); x.fillStyle = '#D9DCDF'; x.beginPath(); x.arc(c, c, ri, 0, 7); x.fill(); x.lineWidth = 5; x.strokeStyle = '#7d6126'; x.stroke(); x.fillStyle = '#6E747A'; x.font = '500 250px Figtree'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('1', c - 34, c + 12); x.font = '500 130px Figtree'; x.fillText('€', c + 70, c + 44); });
+    const o = { metalness: .2, roughness: .36, envMapIntensity: 1.1 }, canto = new MeshStandardMaterial({ color: '#E0B458', ...o }), tapa = new MeshStandardMaterial({ map: cara, ...o });
+    const m = new Mesh(new CylinderGeometry(RM, RM, 2.33 * MM, 72), [canto, tapa, tapa]); m.rotation.set(PI / 2, -PI / 2, 0); const g = new Group(); g.add(m); R1.desvio.add(g); return g;
+  })();
 
   /* ---------- coche ---------- */
   const coche = new Group(), carro = new Group(); esc.add(coche); coche.add(carro); // coche: sitio y rumbo · carro: carrocería, que se balancea
@@ -205,7 +218,7 @@ export async function arranca(facil = false) {
   const POSE = {
     inicio: () => ({ t: V(movil ? .5 : 0, movil ? 15.6 : 15.5, -4), az: movil ? .33 : .36, el: .085, w: movil ? 50 : 62, h: movil ? 50 : 42 }),
     coche: () => est.foco === 'ancho' ? { t: V(XR() + .5, 3.4, dz()), az: 1.02, el: .1, w: 13, h: 11 } : est.foco ? { t: V(XR(), 3.2, dz()), az: .12, el: .05, w: 12.5, h: 10.5 } : { t: V(0, retrato ? 8.6 : movil ? 13.2 : 7.4, 0), az: .2, el: .07, w: 49, h: 22 },
-    desgaste: () => ({ t: V(XR(), 2.9, dz() + 13), az: .16, el: .2, w: 6.4, h: 5 }),
+    desgaste: () => est.moneda ? { t: V(XR() + .3, U.uR.value * .7623 - .47, dz() + 13 + U.uR.value), az: .98, el: .1, w: 1.35, h: .95 } : { t: V(XR(), 2.9, dz() + 13), az: .16, el: .2, w: 6.4, h: 5 },
     averias: () => ({
       pinchazo: { t: V(XR() - 3, 5.2, 4), az: .62, el: .09, w: 25, h: 18 }, vibra: { t: V(XR() - 4, 7.5, 4), az: .55, el: .07, w: 30, h: 22 },
       lado: { t: V(0, 0, 0), az: 0, el: 1.2, w: 52, h: 46 }, otra: { t: V(0, 13, 0), az: .4, el: .02, w: 52, h: 33 },
@@ -229,7 +242,7 @@ export async function arranca(facil = false) {
   cv.addEventListener('pointermove', e => { if (!arr) return; const d = frena(-(e.clientX - arr.x) / Math.max(300, libre.w) * 3.2); gira += d; vgira = d / Math.max(8, performance.now() - arr.t) * 1000; arr = { x: e.clientX, t: performance.now() }; est.tocada = true; });
   const suelta = () => { arr = null; cv.classList.remove('agarrada'); }; cv.addEventListener('pointerup', suelta); cv.addEventListener('pointercancel', suelta);
 
-  const v = { az: 0, el: 0, w: 60, h: 40, x: 0, y: 0, z: 0, flat: 0, clavo: 0, wob: 0, plomo: 0, desv: 0, alto: 0, saca: 0, muestra: 0, carril: 0, hb: 0, hl: 0, hr: 0, mm: est.mm, sr: 1, sw: 1, luz: 0, bota: 0, gx: 0, gy: 0, gz: 0, dir: 0 };
+  const v = { az: 0, el: 0, w: 60, h: 40, x: 0, y: 0, z: 0, flat: 0, clavo: 0, wob: 0, plomo: 0, desv: 0, alto: 0, saca: 0, muestra: 0, carril: 0, mon: 0, hb: 0, hl: 0, hr: 0, mm: est.mm, sr: 1, sw: 1, luz: 0, bota: 0, gx: 0, gy: 0, gz: 0, dir: 0 };
   let antes = performance.now(), pasa = 0, primero = true, bote = 0, botev = 0, foto = null, ayer = [];
 
   function mueve(ahora, dt, y) {
@@ -251,6 +264,7 @@ export async function arranca(facil = false) {
     va('flat', av === 'pinchazo' && mal ? 1 : 0, mal ? 2.2 : 6); va('clavo', av === 'pinchazo' && mal ? 1 : 0, mal ? 14 : 4.5); va('wob', av === 'vibra' && mal ? 1 : 0, 4); va('plomo', av === 'vibra' && est.ok ? 1 : 0, 6);
     va('desv', av === 'lado' && mal ? 1 : 0, 3); va('carril', av === 'lado' ? 1 : 0, 6); va('alto', av === 'otra' ? (est.ok ? 0 : 1) : av === 'vibra' ? .34 : 0, 2.6);
     const enD = A.id === 'desgaste' ? 1 - t : B.id === 'desgaste' ? t : 0; va('saca', suave(enD * 1.25), baja ? 30 : 12); va('mm', mezcla(8, est.mm, suave(enD * 1.6)), baja ? 30 : 16);
+    va('mon', est.moneda ? suave((enD - .55) / .4) : 0, 7);
     const f = parada === 'coche' && cerca > .3 ? est.foco : null; va('hb', f === 'ancho' ? 1 : 0, 9); va('hl', f === 'perfil' ? 1 : 0, 9); va('hr', f === 'llanta' ? 1 : 0, 9); va('dir', f === 'ancho' ? .0 : parada === 'inicio' ? .3 : 0, 6);
     if (!arr) { gira += frena(vgira * dt); vgira *= Math.exp(-dt * 4); if (Math.abs(vgira) < .15) gira = mezcla(gira, 0, k(est.foco || parada !== 'inicio' ? 2.2 : .9)); if (Math.abs(gira) < .0005) gira = 0; }
     botev += (-bote * 190 - botev * 9) * dt; bote += botev * dt; if (Math.abs(bote) + Math.abs(botev) < .002) bote = botev = 0;
@@ -267,6 +281,7 @@ export async function arranca(facil = false) {
       q.dir.rotation.y = d ? v.dir + (av === 'lado' ? v.desv * -.16 : 0) + (mia ? temb * .05 : 0) : 0; q.quita.scale.set(v.sr, v.sr, v.sw); q.giro.rotation.z = -pasa * l + (mia ? mezcla(0, PI * 1.669, v.saca) : 0);
     });
     { const s = v.saca; R1.quita.position.set(0, s * .2, suave(s * 1.5) * 13); R1.quita.rotation.set(s * .24, -suave((s - .3) / .7) * 1.42, 0, 'XYZ'); }
+    moneda.visible = v.mon > .02; testigos.visible = v.mon < .5; moneda.position.set(R - HONDO + RM + (1 - v.mon) * 1.1, .12, U.uMw.value * .16);
     U.uSuelo.value = sueloY; U.uFlat.value = hunde; R1.desvio.updateWorldMatrix(true, false); U.uAx.value.set(0, 0, 1).transformDirection(R1.desvio.matrixWorld);
     clavo.visible = v.clavo > .02; { const { an, R: r } = clavo.userData, sal = r + (1 - v.clavo) * 3; clavo.position.x = sal * Math.sin(an); clavo.position.y = sal * Math.cos(an); }
     plomo.visible = v.plomo > .02; plomo.position.set((1.96 + (1 - v.plomo) * 2) * .78, (1.96 + (1 - v.plomo) * 2) * .62, .9 + (1 - v.plomo) * 2.5); plomo.rotation.z = -.9;
@@ -284,7 +299,7 @@ export async function arranca(facil = false) {
     cam.near = Math.max(1, dist * .12); cam.aspect = vw / vh; cam.setViewOffset(vw, vh, -(libre.x + libre.w / 2 - vw / 2), 0, vw, vh);
     primero = false;
     // ¿ha cambiado algo desde el fotograma anterior?
-    const hoy = [t, i, v.az, v.el, v.w, v.h, v.gx, v.gy, v.gz, gira, v.flat, v.clavo, v.wob, v.plomo, v.desv, v.carril, v.alto, v.saca, v.mm, v.hb, v.hl, v.hr, v.sr, v.sw, bote, v.dir, (anda && !quieto) || (v.desv && !quieto) || v.wob || v.luz ? ahora : 0]; let igual = true;
+    const hoy = [t, i, v.az, v.el, v.w, v.h, v.gx, v.gy, v.gz, gira, v.flat, v.clavo, v.wob, v.plomo, v.desv, v.carril, v.mon, v.alto, v.saca, v.mm, v.hb, v.hl, v.hr, v.sr, v.sw, bote, v.dir, (anda && !quieto) || (v.desv && !quieto) || v.wob || v.luz ? ahora : 0]; let igual = true;
     for (let n = 0; n < hoy.length; n++) if (Math.abs(hoy[n] - ayer[n]) > 2e-4 || ayer[n] === undefined) { igual = false; ayer = hoy; break; }
     return !igual;
   }
@@ -296,7 +311,7 @@ export async function arranca(facil = false) {
   const TOTAL = (huecos.length - 1) * PASOS + 1, donde = y => { let i = 0; while (i < huecos.length - 2 && y > huecos[i + 1].c) i++; const A = huecos[i], B = huecos[i + 1]; return i * PASOS + Math.round(Math.min(1, Math.max(0, ((y - A.c) / Math.max(1, B.c - A.c) - .2) / .6)) * PASOS); };
   const alturaDe = n => { const i = Math.min(huecos.length - 2, Math.floor(n / PASOS)), A = huecos[i], B = huecos[i + 1]; return A.c + (.2 + .6 * (n - i * PASOS) / PASOS) * (B.c - A.c); };
   // cada foto depende solo de lo que se ve en ella: el desgaste a partir de su parada y la avería a partir de la suya
-  const claveDe = n => [n, vw, vh, est.coche, est.color, est.a, est.p, est.r, n > PASOS ? est.mm : '', n > PASOS * 2 ? est.av + est.ok : ''].join();
+  const claveDe = n => [n, vw, vh, est.coche, est.color, est.a, est.p, est.r, n > 0 && n < PASOS * 2 ? est.mm + '' + est.moneda : '', n > PASOS * 2 ? est.av + est.ok : ''].join();
   // orden: primero las paradas, luego los medios, y así cada vez más fino
   const ORDEN = (() => { const o = [], ya = new Set(); for (let q = PASOS; q >= 1; q = q > 1 ? Math.floor(q / 2) : 0) for (let n = 0; n < TOTAL; n += q) if (!ya.has(n)) { ya.add(n); o.push(n); } return o; })();
   function haceFoto() { // una foto por fotograma, solo con todo quieto
@@ -305,13 +320,14 @@ export async function arranca(facil = false) {
     const copia = { ...v }, g = gira, a0 = ayer, p0 = est.parada; gira = 0; primero = true; mueve(performance.now(), 0, alturaDe(n)); rd.render(esc, cam); peli.mete(claveDe(n), cv); Object.assign(v, copia); gira = g; ayer = a0; est.parada = p0; primero = false; return true;
   }
   const destapa = () => { if (!tapado) return; tapado = false; mueve(performance.now(), 0, scrollY); pinta3D(); peli.quita(); };
-  let parado = 0, tarde = [], ritmo = 16.7, reposo = [], gracia = 0, clavePeli = '';
+  let saludado = false, parado = 0, tarde = [], ritmo = 16.7, reposo = [], gracia = 0, clavePeli = '';
   const mediana = l => [...l].sort((a, b) => a - b)[l.length >> 1];
   function cuadro(ahora) {
     if (!vivo || turno !== est.turno) return; requestAnimationFrame(cuadro); const real = ahora - antes, dt = Math.min(.05, Math.max(0, real / 1000)); antes = ahora; if (document.hidden) return;
     if (foto) { const f = foto; foto = null; hazFoto(f); }
     if (!aLaVista) return;
-    if (peli) {
+    if (enc < 1) { alumbra(Math.min(1, enc + dt / (scrollY > 60 ? .5 : 2.6))); sucio = true; if (enc > .1 && !saludado) { saludado = true; v.luz = 1; } }
+    if (peli && enc === 1) {
       if (ahora - tScroll < 130 && !arr) { const n = donde(scrollY); est.parada = huecos[Math.round(n / PASOS)].id; peli.acerca(n, claveDe, TOTAL); if (peli.pon(n, claveDe, TOTAL)) tapado = false; enPeli = true; parado = 0; tarde = []; return; }
       if (enPeli) { enPeli = false; tapado = false; gira = vgira = 0; primero = true; mueve(ahora, 0, scrollY); ajusta(tope()); pinta3D(); peli.quita(); return; }
       if (tapado && (arr || sucio || est.foco || claveDe(TOTAL - 1) !== clavePeli)) destapa();
@@ -336,10 +352,9 @@ export async function arranca(facil = false) {
   est.paso = 'coche'; await pide(est.coche); sigue(); if (!hechos[est.coche]) throw new Error('sin coche');
   mide(); mueve(performance.now(), 0, scrollY); mide(); await respira();
   est.paso = 'materiales'; await espera(rd.compileAsync(esc, cam));
-  await respira(); ajusta(tope()); calientaTodo(); await respira(); pinta3D();
-  sigue(); document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { cam, esc, rd, flojo, peli: () => peli && [ORDEN.filter(n => peli.tiene(claveDe(n))).length, TOTAL, enPeli, tapado], gira: () => v.az + gira, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
+  await respira(); ajusta(tope()); calientaTodo(); if (!quieto && scrollY < 80) alumbra(0); await respira(); pinta3D();
+  sigue(); document.documentElement.classList.add('con-3d'); est.lista = true; est.paso = 'en marcha'; est.v = v; est.dbg = { moneda, alumbra: e => { alumbra(e); sucio = true; }, cam, esc, rd, flojo, peli: () => peli && [ORDEN.filter(n => peli.tiene(claveDe(n))).length, TOTAL, enPeli, tapado], gira: () => v.az + gira, nitidez: () => [puesta, factor, ritmo] }; gracia = performance.now() + 2500;
   requestAnimationFrame(cuadro);
   // los otros dos coches, uno a uno y solo cuando no se está moviendo nada
   (async () => { const calma = async ms => { do await new Promise(r => setTimeout(r, 200)); while (vivo && turno === est.turno && (parado < ms || performance.now() - tScroll < ms || (peli && ORDEN.some(n => !peli.tiene(claveDe(n)))))); }; await new Promise(r => setTimeout(r, 1200)); for (const id of ['utilitario', 'suv', 'furgoneta']) { if (hechos[id]) continue; await calma(1500); if (!vivo || turno !== est.turno) return; await pide(id); await calma(500); if (vivo) calienta(id); } })();
-  if (!quieto && scrollY < 80) setTimeout(() => { v.luz = 1; botev = -5; }, 450); // saluda: enciende las luces
 }
