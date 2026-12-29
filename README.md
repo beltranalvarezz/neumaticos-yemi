@@ -4,6 +4,7 @@ Web de una página para **Neumáticos Yemi**, taller y tienda de neumáticos en 
 Hecha como propuesta: el taller no tiene web propia (su botón de «sitio web» en Google lleva a un directorio, talleresmecanicos.net).
 
 - En línea: https://beltranalvarezz.github.io/neumaticos-yemi/ (abre la web de los coches, `v3/`)
+- Versión sobria, para enseñar una imagen más seria (el enlace principal no la abre): https://beltranalvarezz.github.io/neumaticos-yemi/v4/
 - Versión de la rueda 3D, guardada: https://beltranalvarezz.github.io/neumaticos-yemi/v2/
 - Primera versión, guardada y oculta para Google: https://beltranalvarezz.github.io/neumaticos-yemi/v1.html
 - Las tablas de abajo sobre `index.html`, `assets/` y `legal/` son de la primera versión, que ahora es `v1.html`. La actual (`v3/`) y la de la rueda (`v2/`) están explicadas al final.
@@ -85,3 +86,17 @@ El cliente elige coche (turismo, SUV o furgoneta) delante de la fachada del tall
 - **Créditos obligatorios:** los coches son modelos de Sketchfab con licencia CC BY 4.0, modificados. Los autores (Comrade1280, 1d_inc y memoov) están citados en `v3/legal/aviso-legal.html`. No quitar esa línea.
 - Sin 3D disponible se ve una imagen fija y todo lo demás funciona.
 - `index.html` de la raíz solo redirige a `v3/`. La página de error es `404.html`, en la raíz.
+
+## Versión sobria: `v4/` (29 de diciembre de 2026)
+
+Mismo recorrido y mismas interacciones que `v3/`, con otra imagen: el taller al anochecer, grafito y gris piedra, letra fina y trato de usted. Es una copia independiente: los cambios de `v3/` no llegan solos a `v4/`, ni al revés.
+
+| Qué | Dónde |
+|---|---|
+| Colores de la página | `v4/assets/css/yemi.css`, bloque `:root`. El rojo (`--senal`) solo marca desgaste, avería y hora actual |
+| Luz de la escena | `v4/fuente/horno.js`: `FRIO` es la calle y `CALIDO` el interior del taller. Apliques, charco de luz y rótulo, en `v4/fuente/taller.js` |
+| Compilar | `sh v4/fuente/genera.sh <carpeta con node_modules de three y esbuild>`, y subir `?v=` en `v4/index.html` y `v4/assets/js/web.js` |
+| Fotos sin 3D | Mismos nombres que en `v3/`, hechas con esta escena. Colores: plata, blanco, grafito, negro, burdeos y azul noche |
+
+- WhatsApp, horario y datos por confirmar: los mismos que en `v3/`. Si se cambian, cambiarlos en las dos.
+- No está en el `sitemap.xml` y su `canonical` apunta a `v3/`, para que Google no vea dos webs iguales.
