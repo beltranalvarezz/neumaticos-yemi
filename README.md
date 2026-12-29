@@ -3,11 +3,11 @@
 Web de una página para **Neumáticos Yemi**, taller y tienda de neumáticos en Carrer de Mozart, 102, 08224 Terrassa.
 Hecha como propuesta: el taller no tiene web propia (su botón de «sitio web» en Google lleva a un directorio, talleresmecanicos.net).
 
-- En línea: https://beltranalvarezz.github.io/neumaticos-yemi/ (abre la web de los coches, `v3/`)
-- Versión sobria, para enseñar una imagen más seria (el enlace principal no la abre): https://beltranalvarezz.github.io/neumaticos-yemi/v4/
+- En línea: https://beltranalvarezz.github.io/neumaticos-yemi/ (abre la versión sobria, `v4/`)
+- Versión a todo color de los coches, guardada: https://beltranalvarezz.github.io/neumaticos-yemi/v3/
 - Versión de la rueda 3D, guardada: https://beltranalvarezz.github.io/neumaticos-yemi/v2/
 - Primera versión, guardada y oculta para Google: https://beltranalvarezz.github.io/neumaticos-yemi/v1.html
-- Las tablas de abajo sobre `index.html`, `assets/` y `legal/` son de la primera versión, que ahora es `v1.html`. La actual (`v3/`) y la de la rueda (`v2/`) están explicadas al final.
+- Las tablas de abajo sobre `index.html`, `assets/` y `legal/` son de la primera versión, que ahora es `v1.html`. La actual (`v4/`), la de colores (`v3/`) y la de la rueda (`v2/`) están explicadas al final.
 - Estilo: el mismo de la web de Viñas (caja oscura con título enorme, fotos inclinadas, tarjetas blancas, números grandes). Sin 3D.
 - Sin dependencias: HTML, CSS y JS a mano. Se abre tal cual en GitHub Pages.
 
@@ -66,7 +66,7 @@ Versión pensada para sorprender: una rueda en 3D, dibujada con código, acompa�
 - Los datos pendientes de confirmar con el taller son los mismos de arriba.
 - Con dominio propio: cambiar `canonical`, `og:url`, `sitemap.xml`, `robots.txt` y las rutas de `404.html`.
 
-## Web actual: `v3/` (27 de diciembre de 2026)
+## Versión a todo color: `v3/` (27 de diciembre de 2026, guardada)
 
 El cliente elige coche (turismo, SUV o furgoneta) delante de la fachada del taller, le pone ruedas de su medida, ve el desgaste y las averías, y pide precio por WhatsApp. En local: `http://localhost:5182/v3/`.
 
@@ -87,7 +87,7 @@ El cliente elige coche (turismo, SUV o furgoneta) delante de la fachada del tall
 - Sin 3D disponible se ve una imagen fija y todo lo demás funciona.
 - `index.html` de la raíz solo redirige a `v3/`. La página de error es `404.html`, en la raíz.
 
-## Versión sobria: `v4/` (29 de diciembre de 2026)
+## Web actual: `v4/` (29 de diciembre de 2026)
 
 Mismo recorrido y mismas interacciones que `v3/`, con otra imagen: el taller al anochecer, grafito y gris piedra, letra fina y trato de usted. Es una copia independiente: los cambios de `v3/` no llegan solos a `v4/`, ni al revés.
 
@@ -99,4 +99,4 @@ Mismo recorrido y mismas interacciones que `v3/`, con otra imagen: el taller al 
 | Fotos sin 3D | Mismos nombres que en `v3/`, hechas con esta escena. Colores: plata, blanco, grafito, negro, burdeos y azul noche |
 
 - WhatsApp, horario y datos por confirmar: los mismos que en `v3/`. Si se cambian, cambiarlos en las dos.
-- No está en el `sitemap.xml` y su `canonical` apunta a `v3/`, para que Google no vea dos webs iguales.
+- El `canonical` de `v2/` y `v3/` apunta a `v4/`, para que Google no vea dos webs iguales.
